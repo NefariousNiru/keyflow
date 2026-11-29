@@ -26,6 +26,8 @@ The Windows installer includes the .NET runtime and installs for the current use
 
 The APK is signed with KeyFlow's release identity and distributed through GitHub. Android may ask you to allow installation from your browser or file manager. Future updates must use the same signing identity.
 
+**Development toward v0.0.2:** M1 adds a desktop window opened with a left tray click, first-time guidance, current Wi-Fi IP/copy, connection controls and explicit single-phone replacement. Source builds include these changes; the downloads above remain v0.0.1. See the [current roadmap](MILESTONE_RELEASE_v0.0.2.md) and [M1 test evidence](docs/v0.0.2-m1-validation.md). Windows sign-in/PIN entry remains unsupported.
+
 ## What you can do
 
 - Type with QWERTY, digits and punctuation.
@@ -90,7 +92,7 @@ Public Windows profiles require explicit selection and one approved on-link phon
 | Android | Android 10 / API 29 and newer | LAVA LXX503 on Android 14 and Samsung SM-S908E on Android 16 |
 | Architectures | Windows x64, universal Android APK | Windows ARM64/x86 and other desktop operating systems are outside MVP scope. |
 
-Application coverage varies with UI Automation support. The initial release's remaining checks are in the [release checklist](MILESTONE.md). Actual results are in the [M4](docs/m4-validation.md), [M5](docs/m5-validation.md) and [M6](docs/m6-validation.md) notes.
+Application coverage varies with UI Automation support. The initial release's remaining checks are in the [archived release checklist](docs/v0.0.1-milestones.md). Actual results are in the [M4](docs/m4-validation.md), [M5](docs/m5-validation.md) and [M6](docs/m6-validation.md) notes.
 
 The five-minute Windows idle run averaged **0.124% CPU** and **61.36 MiB working set**. The native adapter measured **5.31 ms p95** to observed input over 100 synthetic commits, excluding Wi-Fi transit and phone activation. Battery-drain and full end-to-end latency measurements remain pending.
 

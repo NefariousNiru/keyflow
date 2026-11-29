@@ -130,20 +130,20 @@ class MainActivity : ComponentActivity() {
                                     if (service == null) startConnection() else stopService(Intent(this@MainActivity, KeyboardService::class.java))
                                 }) { Text(stringResource(if (service == null) R.string.service_start else R.string.service_stop)) }
                             if (service != null) {
-                                OutlinedTextField(code, { code = it.filter { character -> character in '0'..'9' }.take(6) },
-                                    label = { Text(stringResource(R.string.pairing_code)) }, singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                    visualTransformation = PasswordVisualTransformation())
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (KeyboardRuntime.canPair) {
+                                    OutlinedTextField(code, { code = it.filter { character -> character in '0'..'9' }.take(6) },
+                                        label = { Text(stringResource(R.string.pairing_code)) }, singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                        visualTransformation = PasswordVisualTransformation())
                                     Button(enabled = KeyboardRuntime.link?.identity != null && KeyboardRuntime.link?.identity == selected && code.length == 6,
                                         onClick = {
                                             val password = code.toCharArray()
                                             code = ""
                                             try { service.pair(password) } finally { password.fill(0.toChar()) }
                                         }) { Text(stringResource(R.string.lan_pair)) }
-                                    TextButton(onClick = { service.revoke(); associationRevision++ }) {
-                                        Text(stringResource(R.string.lan_revoke))
-                                    }
+                                }
+                                TextButton(onClick = { service.revoke(); associationRevision++ }) {
+                                    Text(stringResource(R.string.lan_revoke))
                                 }
                             }
 

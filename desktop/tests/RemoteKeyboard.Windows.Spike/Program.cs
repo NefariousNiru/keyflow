@@ -4,6 +4,11 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+if (args is ["--desktop-ui"])
+{
+    DesktopUiChecks.Run();
+    return;
+}
 if (args is ["--storage-privacy"])
 {
     StoragePrivacyChecks.Run();

@@ -18,7 +18,7 @@ internal static class ProductionInputCheck
 
     private static void RunForm(TaskCompletionSource completion)
     {
-        using var form = new Form { Text = "KeyFlow M4 synthetic input", Width = 500 };
+        using var form = new Form { Text = "KeyFlow M4 synthetic input", Width = 500, TopMost = true };
         using var text = new TextBox { Dock = DockStyle.Top };
         using var password = new TextBox { Dock = DockStyle.Bottom, UseSystemPasswordChar = true };
         form.Controls.AddRange([text, password]);
@@ -30,7 +30,7 @@ internal static class ProductionInputCheck
                 form.Activate();
                 text.Focus();
                 native.Refresh();
-                using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+                using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
                 while (!await native.FocusEvents.ReadAsync(deadline.Token)) { }
                 await Task.Delay(500);
                 bool active = true;

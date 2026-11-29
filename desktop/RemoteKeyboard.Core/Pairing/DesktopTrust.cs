@@ -35,6 +35,26 @@ public sealed class DesktopTrust(ITrustedPeerStore store, PairingWindow window, 
     private CancellationTokenSource? live;
     private long revision;
 
+    /// <summary>Retains rollback-invalid records until explicit removal; expiry alone permits a new pairing.</summary>
+    public TrustedPeer? Peer { get { lock (gate) return store.Load(); } }
+
+    public bool CanPair
+    {
+        get { lock (gate) return CanPairLocked(); }
+    }
+
+    public string? ArmPairing()
+    {
+        lock (gate) return CanPairLocked() ? window.Arm() : null;
+    }
+
+    private bool CanPairLocked()
+    {
+        var peer = store.Load();
+        var now = clock.GetUtcNow();
+        return peer is null || (now >= peer.HighWater && now >= peer.PairedAt.AddDays(30));
+    }
+
     /// <summary>Revokes the stored peer and closes its active connection through the session cancellation token.</summary>
     public void Revoke()
     {
@@ -50,6 +70,12 @@ public sealed class DesktopTrust(ITrustedPeerStore store, PairingWindow window, 
     public async Task<TrustedConnection> PairAsync(
         Stream stream, X509Certificate2 identity, CancellationToken cancellationToken = default)
     {
+        lock (gate)
+            if (!CanPairLocked())
+            {
+                stream.Dispose();
+                throw new AuthenticationException("Remove the existing phone before pairing.");
+            }
         using var attempt = window.TryBegin();
         if (attempt is null)
         {
@@ -73,7 +99,7 @@ public sealed class DesktopTrust(ITrustedPeerStore store, PairingWindow window, 
             {
                 var now = clock.GetUtcNow();
                 var prior = store.Load();
-                if ((prior is not null && now < prior.HighWater) || !attempt.CompleteAuthenticated())
+                if (!CanPairLocked() || (prior is not null && now < prior.HighWater) || !attempt.CompleteAuthenticated())
                     throw new AuthenticationException("Pairing window or clock is invalid.");
 
                 now = DateTimeOffset.FromUnixTimeMilliseconds(now.ToUnixTimeMilliseconds());
@@ -99,7 +125,7 @@ public sealed class DesktopTrust(ITrustedPeerStore store, PairingWindow window, 
                 acknowledgementTimeout.Token.ThrowIfCancellationRequested();
                 var now = clock.GetUtcNow();
                 var prior = store.Load();
-                if (stamp != revision || now < record.PairedAt || (prior is not null && now < prior.HighWater))
+                if (!CanPairLocked() || stamp != revision || now < record.PairedAt || (prior is not null && now < prior.HighWater))
                     throw new AuthenticationException("Pairing changed before trust could be stored.");
 
                 record = record with { HighWater = now };

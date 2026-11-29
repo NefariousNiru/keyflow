@@ -21,6 +21,40 @@ import java.time.Instant
 
 /** Drives the product trust and framing code using a consented local ADB reverse connection. */
 internal object TrustScenario {
+    fun singlePeer(context: Context) {
+        val namespace = "keyflow-test-" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
+        val store = AndroidTrustStore(context, namespace)
+        var now = Instant.ofEpochMilli(Instant.now().toEpochMilli())
+        val trust = AndroidTrust(store, { now })
+        try {
+            check(trust.canPair())
+            val original = io.keyflow.remotekeyboard.pairing.TrustedPeer(ByteArray(32) { 1 }, now, now, now)
+            store.save(original)
+            check(!trust.canPair())
+            val socket = java.net.Socket()
+            try {
+                trust.pair(socket, "localhost", "123456".toCharArray())
+                error("A second pairing was accepted")
+            } catch (_: IOException) {
+                check(socket.isClosed)
+                check(store.load()!!.sameIdentity(original))
+            }
+            now = original.localPairedAt.plus(Duration.ofDays(30)).minusNanos(1)
+            check(!trust.canPair())
+            now = now.plusNanos(1)
+            check(trust.canPair())
+            store.save(original.copy(highWater = now.plusSeconds(1)))
+            check(!trust.canPair())
+            trust.revoke()
+            check(trust.canPair())
+        } finally {
+            store.clear()
+            val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            keys.deleteEntry("$namespace.identity.v1")
+            keys.deleteEntry("$namespace.trust.v1")
+        }
+    }
+
     fun run(context: Context, args: Bundle, ready: (Int) -> Unit) {
         val mode = requireNotNull(args.getString("trustMode"))
         val namespace = requireNotNull(args.getString("trustNamespace"))

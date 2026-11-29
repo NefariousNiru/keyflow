@@ -116,11 +116,11 @@ try {
     Invoke-Device install -r (Join-Path $root 'android/app/build/outputs/apk/debug/app-debug.apk')
     Invoke-Device install -r -t (Join-Path $root 'android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk')
     Invoke-Scenario no-ack
-    Invoke-Scenario pair
     Invoke-Scenario wrong-code
     Invoke-Scenario pair-wrong-key
     Invoke-Scenario role-substitution
     Invoke-Scenario malformed-pairing
+    Invoke-Scenario pair
     Invoke-Scenario reconnect
     Invoke-Scenario wrong-identity
     Invoke-Scenario wrong-desktop
