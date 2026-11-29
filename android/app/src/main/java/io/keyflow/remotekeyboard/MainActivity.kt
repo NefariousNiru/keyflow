@@ -107,6 +107,9 @@ class MainActivity : ComponentActivity() {
                                 else if (service == null) R.string.service_stopped else KeyboardRuntime.status.label()))
                             val connected = (KeyboardRuntime.link ?: current)?.identity
                             if (connected != null) Text(stringResource(R.string.wifi_current, connected.ssid.trim('"')))
+                            (KeyboardRuntime.link ?: current)?.local?.hostAddress?.let { address ->
+                                Text(stringResource(R.string.phone_ip, address))
+                            }
                             if (connected != null && connected != selected)
                                 TextButton(onClick = { select(connected) }) { Text(stringResource(R.string.wifi_trust)) }
                             if (selected != null)

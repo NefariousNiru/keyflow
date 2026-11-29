@@ -1,0 +1,100 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-2025
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag.' }
+          git merge-base --is-ancestor HEAD origin/master
+          if ($LASTEXITCODE -ne 0) { throw 'Release must be on master.' }
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $gradle = Get-Content android/app/build.gradle.kts -Raw
+          if (-not $gradle.Contains('versionName = "' + $version + '"')) { throw 'APK version and tag differ.' }
+          "KEYFLOW_VERSION=$version" >> $env:GITHUB_ENV
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android platform
+        shell: pwsh
+        run: |
+          & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" 'platforms;android-37.0' 'build-tools;36.0.0'
+          if ($LASTEXITCODE -ne 0) { throw 'SDK installation failed.' }
+      - name: Test release sources
+        shell: pwsh
+        run: |
+          dotnet build desktop/RemoteKeyboard.slnx -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+          dotnet run --project desktop/tests/RemoteKeyboard.Core.Tests -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { throw 'Core tests failed.' }
+          dotnet run --project desktop/tests/RemoteKeyboard.Windows.Spike -c Release --no-build -- --storage-privacy
+          if ($LASTEXITCODE -ne 0) { throw 'Storage tests failed.' }
+          dotnet run --project desktop/tests/RemoteKeyboard.Windows.Spike -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { throw 'TLS tests failed.' }
+          Push-Location android
+          try {
+            .\gradlew.bat --no-daemon lintDebug testDebugUnitTest assembleDebugAndroidTest
+            if ($LASTEXITCODE -ne 0) { throw 'Android checks failed.' }
+          } finally { Pop-Location }
+      - name: Build signed release artifacts
+        shell: pwsh
+        env:
+          KEYFLOW_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYFLOW_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEYFLOW_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          $store = Join-Path $env:RUNNER_TEMP 'keyflow-release.p12'
+          try {
+            if (-not $env:KEYFLOW_KEYSTORE_BASE64) { throw 'Protected signing secret is missing.' }
+            [IO.File]::WriteAllBytes($store, [Convert]::FromBase64String($env:KEYFLOW_KEYSTORE_BASE64))
+            $env:KEYFLOW_KEYSTORE_PATH = $store
+            .\packaging\Build-Release.ps1 -Version $env:KEYFLOW_VERSION
+          } finally {
+            if (Test-Path -LiteralPath $store) { Remove-Item -LiteralPath $store -Force }
+            $env:KEYFLOW_KEYSTORE_PATH = $null
+            $env:KEYFLOW_STORE_PASSWORD = $null
+            $env:KEYFLOW_KEY_PASSWORD = $null
+            $env:KEYFLOW_KEYSTORE_BASE64 = $null
+          }
+      - name: Publish verified assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "docs/releases/$env:GITHUB_REF_NAME.md"
+          if (-not (Test-Path -LiteralPath $notes)) { throw 'Release notes missing.' }
+          $existing = gh release view $env:GITHUB_REF_NAME --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if (-not ($existing | ConvertFrom-Json).isDraft) { throw 'This release is already published.' }
+          } else {
+            gh release create $env:GITHUB_REF_NAME --verify-tag --draft --title "KeyFlow $env:GITHUB_REF_NAME" --notes-file $notes
+            if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed.' }
+          }
+          gh release upload $env:GITHUB_REF_NAME artifacts/release/* --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Asset upload failed.' }
+          gh release edit $env:GITHUB_REF_NAME --draft=false
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed.' }

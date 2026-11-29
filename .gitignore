@@ -10,4 +10,7 @@ artifacts/
 *.user
 *.jks
 *.keystore
+*.p12
+*.pfx
+signing*.json
 *.hprof

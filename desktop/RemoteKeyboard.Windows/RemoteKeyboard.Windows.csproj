@@ -6,10 +6,15 @@
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
     <Product>KeyFlow</Product>
+    <Version>0.0.1</Version>
+    <FileVersion>0.0.1.0</FileVersion>
+    <AssemblyVersion>0.0.1.0</AssemblyVersion>
     <ApplicationIcon>KeyFlow.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../RemoteKeyboard.Core/RemoteKeyboard.Core.csproj" />
     <EmbeddedResource Include="KeyFlow.ico" />
+    <None Include="../../packaging/windows/Set-KeyflowFirewall.ps1" Link="Set-KeyflowFirewall.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../packaging/windows/Remove-KeyFlowFirewall.ps1" Link="Remove-KeyFlowFirewall.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -19,6 +19,23 @@ android {
     buildFeatures {
         compose = true
     }
+
+    val releaseStore = System.getenv("KEYFLOW_KEYSTORE_PATH")
+    if (releaseStore != null) {
+        signingConfigs {
+            create("stableRelease") {
+                storeFile = file(releaseStore)
+                storePassword = System.getenv("KEYFLOW_STORE_PASSWORD")
+                    ?: error("Missing release store password.")
+                keyAlias = "keyflow"
+                keyPassword = System.getenv("KEYFLOW_KEY_PASSWORD")
+                    ?: error("Missing release key password.")
+            }
+        }
+        buildTypes.getByName("release") {
+            signingConfig = signingConfigs.getByName("stableRelease")
+        }
+    }
 }
 
 dependencies {
