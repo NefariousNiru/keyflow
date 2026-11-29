@@ -11,9 +11,10 @@ public sealed record TrustedPeer(string Pin, DateTimeOffset PairedAt, DateTimeOf
 {
     public byte[] DecodePin()
     {
-        if (Pin.Length != 64 || HighWater < PairedAt)
+        if (Pin is null || Pin.Length != 64 || HighWater < PairedAt)
             throw new InvalidDataException("Invalid stored pairing record.");
-        return Convert.FromHexString(Pin);
+        try { return Convert.FromHexString(Pin); }
+        catch (FormatException) { throw new InvalidDataException("Invalid stored pairing record."); }
     }
 
     public bool IsValid(DateTimeOffset now) =>

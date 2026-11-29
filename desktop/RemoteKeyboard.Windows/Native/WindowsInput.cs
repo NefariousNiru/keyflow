@@ -24,6 +24,7 @@ public sealed class WindowsInput : IFocusSessionInput, IDisposable
     private readonly HashSet<CanonicalKey> owned = [];
     private readonly Dictionary<CanonicalKey, DesktopNative.Input> releases = [];
     private readonly HashSet<string> excluded;
+    private readonly nint restrictedWindow;
     private AutomationElement? target;
     private nint window;
     private long revision, boundRevision, generation;
@@ -35,20 +36,28 @@ public sealed class WindowsInput : IFocusSessionInput, IDisposable
     private readonly AutomationFocusChangedEventHandler focusHandler;
     private readonly System.Threading.Timer expiry;
 
-    public WindowsInput(IEnumerable<string>? excludedApplications = null)
+    /// <summary>A nonzero restrictedWindow confines synthetic integration fixtures to their own window.</summary>
+    public WindowsInput(IEnumerable<string>? excludedApplications = null, nint restrictedWindow = 0)
     {
+        this.restrictedWindow = restrictedWindow;
         excluded = new(excludedApplications ?? [], StringComparer.OrdinalIgnoreCase);
         focusHandler = (_, _) => Refresh();
+        expiry = new(_ => Refresh(), null, Timeout.Infinite, Timeout.Infinite);
         worker = new Thread(Run) { IsBackground = true, Name = "KeyFlow UIA" };
         worker.SetApartmentState(ApartmentState.MTA);
         worker.Start();
         SystemEvents.SessionSwitch += SessionChanged;
-        expiry = new(_ => Refresh(), null, Timeout.Infinite, Timeout.Infinite);
     }
 
     public ChannelReader<bool> FocusEvents => focus.Reader;
     public bool Paused => paused;
-    public void BeginSession() => Refresh();
+    /// <summary>Allows the dedicated test fixture to restore its target before fresh focus inspection.</summary>
+    public event Action? SessionStarted;
+    public void BeginSession()
+    {
+        SessionStarted?.Invoke();
+        Refresh();
+    }
 
     private void Run()
     {
@@ -121,7 +130,8 @@ public sealed class WindowsInput : IFocusSessionInput, IDisposable
         {
             var foreground = DesktopNative.GetForegroundWindow();
             var element = AutomationElement.FocusedElement;
-            if (foreground == 0 || element is null || !element.Current.IsEnabled) return;
+            if (foreground == 0 || (restrictedWindow != 0 && foreground != restrictedWindow) ||
+                element is null || !element.Current.IsEnabled) return;
             DesktopNative.GetWindowThreadProcessId(foreground, out var pid);
             using var process = System.Diagnostics.Process.GetProcessById((int)pid);
             lock (gate) if (excluded.Contains(process.ProcessName)) return;
@@ -214,6 +224,13 @@ public sealed class WindowsInput : IFocusSessionInput, IDisposable
     {
         var vk = KeyMapping.VirtualKey(key);
         if (!down && !owned.Contains(key)) return true;
+        if (!down)
+        {
+            if (!DesktopNative.Emit([releases[key]])) return false;
+            owned.Remove(key);
+            releases.Remove(key);
+            return true;
+        }
         if (down && !owned.Contains(key) && (DesktopNative.GetAsyncKeyState(vk) & 0x8000) != 0) return false;
         var thread = DesktopNative.GetWindowThreadProcessId(window, out _);
         uint scan = DesktopNative.MapVirtualKeyEx(vk, 4, DesktopNative.GetKeyboardLayout(thread));
@@ -221,13 +238,9 @@ public sealed class WindowsInput : IFocusSessionInput, IDisposable
         var input = new DesktopNative.Input { Type = 1, Scan = (ushort)(scan & 255),
             Flags = 8u | ((scan & 0xFF00) == 0xE000 ? 1u : 0u) | (down ? 0u : 2u) };
         if (!DesktopNative.Emit([input])) { Invalidate(); return false; }
-        if (down)
-        {
-            owned.Add(key);
-            input.Flags |= 2;
-            releases[key] = input;
-        }
-        else { owned.Remove(key); releases.Remove(key); }
+        owned.Add(key);
+        input.Flags |= 2;
+        releases[key] = input;
         return true;
     });
 
@@ -251,9 +264,12 @@ public sealed class WindowsInput : IFocusSessionInput, IDisposable
             // Native ownership is stricter than the protocol list after a failed or partial operation.
             if (DesktopNative.Interactive())
             {
-                foreach (var release in releases.Values) DesktopNative.Emit([release]);
-                owned.Clear();
-                releases.Clear();
+                foreach (var key in releases.Keys.ToArray())
+                {
+                    if (!DesktopNative.Emit([releases[key]])) continue;
+                    owned.Remove(key);
+                    releases.Remove(key);
+                }
             }
         }
     }

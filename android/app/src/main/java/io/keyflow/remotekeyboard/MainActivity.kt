@@ -5,6 +5,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.app.ActivityManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.IntentSenderRequest
@@ -54,6 +58,7 @@ class MainActivity : ComponentActivity() {
     private var associationRevision by mutableStateOf(0)
     private var bluetoothName by mutableStateOf("")
     private var associationFailed by mutableStateOf(false)
+    private var powerRestricted by mutableStateOf(false)
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         restartMonitor()
@@ -84,6 +89,14 @@ class MainActivity : ComponentActivity() {
                             Image(painterResource(R.drawable.keyflow_icon), contentDescription = null,
                                 modifier = Modifier.size(40.dp))
                             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                        }
+                        if (powerRestricted || Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+                            Text(stringResource(if (Build.MANUFACTURER.equals("samsung", ignoreCase = true))
+                                R.string.samsung_battery_help else R.string.battery_help))
+                            TextButton(onClick = {
+                                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:$packageName")))
+                            }) { Text(stringResource(R.string.battery_settings)) }
                         }
                         if (!permission) {
                             Text(stringResource(R.string.wifi_permissions_message))
@@ -172,6 +185,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        powerRestricted = getSystemService(PowerManager::class.java).isPowerSaveMode ||
+            getSystemService(ActivityManager::class.java).isBackgroundRestricted
         KeyboardRuntime.setupVisible = true
     }
 
