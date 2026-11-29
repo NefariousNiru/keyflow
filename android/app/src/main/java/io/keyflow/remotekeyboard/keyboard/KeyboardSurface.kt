@@ -76,9 +76,12 @@ internal fun KeyboardSurface(
                         val label = if (key == RemoteKey.Control) "Ctrl" else key.name
                         KeyTile(if (mode == ModifierMode.LOCKED) "$label •" else label,
                             "$label ${mode.name.lowercase()}", enabled, mode != ModifierMode.OFF, Modifier.widthIn(min = 48.dp),
-                            press = { state.beginModifier(key) }, end = { completed -> state.endModifier(key, completed); revision++ })
+                            press = { if (editor?.finishComposition() != false) state.beginModifier(key) },
+                            end = { completed -> state.endModifier(key, completed); revision++ })
                     }
-                    FilterChip(selected = functions, onClick = { functions = !functions }, label = { Text("Fn") })
+                    FilterChip(selected = functions, onClick = {
+                        if (editor?.finishComposition() != false) functions = !functions
+                    }, label = { Text("Fn") })
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -97,13 +100,19 @@ internal fun KeyboardSurface(
                             RemoteKey.Down -> "↓"
                             else -> key.name
                         }
-                        fun emit() {
-                            if (editor?.finishComposition() != false) { submit(state.press(key)); revision++ }
+                        androidx.compose.runtime.key(key) {
+                            fun emit() {
+                                if (!state.hasModifiers() && key in setOf(RemoteKey.Backspace, RemoteKey.Delete)) {
+                                    val local = editor?.deleteComposition(key == RemoteKey.Backspace)
+                                    if (local != null) { rejected = !local; return }
+                                }
+                                if (editor?.finishComposition() != false) { submit(state.press(key)); revision++ }
+                            }
+                            KeyTile(label, key.name, enabled, false, Modifier.widthIn(min = 48.dp),
+                                press = ::emit,
+                                repeat = if (key in setOf(RemoteKey.Backspace, RemoteKey.Delete, RemoteKey.Left,
+                                        RemoteKey.Right, RemoteKey.Up, RemoteKey.Down)) ::emit else null)
                         }
-                        KeyTile(label, key.name, enabled, false, Modifier.widthIn(min = 48.dp),
-                            press = ::emit,
-                            repeat = if (key in setOf(RemoteKey.Backspace, RemoteKey.Delete, RemoteKey.Left,
-                                    RemoteKey.Right, RemoteKey.Up, RemoteKey.Down)) ::emit else null)
                     }
                 }
                 key(target) {

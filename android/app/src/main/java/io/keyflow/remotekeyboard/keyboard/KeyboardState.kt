@@ -33,6 +33,8 @@ internal class KeyboardState {
 
     fun mode(key: RemoteKey): ModifierMode = modifiers[key] ?: ModifierMode.OFF
 
+    fun hasModifiers(): Boolean = MODIFIERS.any { mode(it) != ModifierMode.OFF || it in pressed }
+
     fun toggle(key: RemoteKey) {
         require(key in MODIFIERS)
         modifiers[key] = when (mode(key)) {

@@ -127,7 +127,8 @@ try {
         Write-Host ('Synthetic fixture markers: ' + ($received -join '; '))
         throw 'The Windows keyboard event order did not match the synthetic gestures.'
     }
-    'Physical Wi-Fi keyboard, repeat, rotation, dismissal, notification fallback, reconnection, screen off, and forced Doze passed.'
+    if ($TypingOnly) { 'Physical Wi-Fi native IME typing, shortcuts, Fn mapping, repeat and Unicode order passed.' }
+    else { 'Physical Wi-Fi keyboard, repeat, rotation, dismissal, notification fallback, reconnection, screen off, and forced Doze passed.' }
 } finally {
     if ($null -ne $phone) {
         if (-not $phone.HasExited) { $phone.Kill() }

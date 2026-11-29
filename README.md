@@ -28,7 +28,7 @@ The APK is signed with KeyFlow's release identity and distributed through GitHub
 
 **Development toward v0.0.2:** M1 adds a desktop window opened with a left tray click, first-time guidance, current Wi-Fi IP/copy, connection controls and explicit single-phone replacement. Source builds include these changes; the downloads above remain v0.0.1. See the [current roadmap](MILESTONE_RELEASE_v0.0.2.md) and [M1 test evidence](docs/v0.0.2-m1-validation.md). Windows sign-in/PIN entry remains unsupported.
 
-M2 is being developed with the phone's existing Android keyboard and a Windows shortcut toolbar. It keeps local composition until commit and does not mirror the Windows field; autocorrection/context support depends on the selected IME. Track its actual results and remaining checks in [M2 validation](docs/v0.0.2-m2-validation.md).
+M2 source builds use the phone's existing Android keyboard and a Windows shortcut toolbar. They keep local composition until commit and do not mirror the Windows field; autocorrection/context support depends on the selected IME. Track actual results and remaining checks in [M2 validation](docs/v0.0.2-m2-validation.md). The v0.0.1 downloads retain their original custom keyboard.
 
 ## What you can do
 

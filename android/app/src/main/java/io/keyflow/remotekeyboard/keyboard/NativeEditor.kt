@@ -55,11 +55,16 @@ internal class NativeEditor(context: Context) : TextView(context) {
     fun discard() {
         revision++
         buffer.clear()
+        buffer.clearSpans()
         Selection.setSelection(buffer, 0)
         connection = null
     }
 
     fun finishComposition(): Boolean = connection?.finishComposingText() ?: true
+
+    /** Null means there is no local composition; the toolbar may then send a Windows delete key. */
+    fun deleteComposition(backwards: Boolean): Boolean? = if (buffer.isEmpty()) null else
+        connection?.deleteSurroundingTextInCodePoints(if (backwards) 1 else 0, if (backwards) 0 else 1) ?: false
 
     override fun onCreateInputConnection(info: EditorInfo): InputConnection {
         discard()
@@ -81,12 +86,13 @@ internal class NativeEditor(context: Context) : TextView(context) {
             }
             private fun clearBuffer() {
                 buffer.clear()
+                buffer.clearSpans()
                 Selection.setSelection(buffer, 0)
                 context.getSystemService(InputMethodManager::class.java).updateSelection(this@NativeEditor, 0, 0, -1, -1)
             }
             override fun setComposingText(text: CharSequence?, cursor: Int): Boolean {
                 if (!valid() || text == null || text.length > 1024) return false
-                val result = super.setComposingText(text, cursor)
+                val result = super.setComposingText(text.toString(), cursor)
                 if (buffer.length > 1024) { clearBuffer(); return false }
                 notifySelection()
                 return result

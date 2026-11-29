@@ -49,11 +49,13 @@ internal object NativeImeChecks {
                 check(!next.commitText("blocked", 1) && batches.size == count)
                 enabled = true
                 check(next.setComposingText("new", 1))
+                check(editor.deleteComposition(true) == true)
                 check(input.getTextBeforeCursor(10, 0).isNullOrEmpty())
                 check(!input.setComposingRegion(0, 2))
-                check(next.getTextBeforeCursor(10, 0).toString() == "new")
+                check(next.getTextBeforeCursor(10, 0).toString() == "ne")
                 check(next.commitText("", 1))
                 state.toggle(RemoteKey.Control)
+                check(state.hasModifiers() && state.text("word") == null && state.hasModifiers())
                 check(next.commitText("c", 1))
                 check(batches.takeLast(4) == listOf(KeyboardInput.Key(RemoteKey.Control, true), KeyboardInput.Key(RemoteKey.C, true),
                     KeyboardInput.Key(RemoteKey.C, false), KeyboardInput.Key(RemoteKey.Control, false)))

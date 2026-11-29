@@ -265,7 +265,11 @@ internal object KeyboardChecks {
             }
             await("stopped service") { onMain(test) { KeyboardRuntime.service == null } }
             AndroidTrustStore(context, namespace).clear()
-            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry("$namespace.identity.v1")
+            KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                deleteEntry("$namespace.identity.v1")
+                deleteEntry("$namespace.trust.v1")
+            }
             context.deleteSharedPreferences(preferenceName)
         }
     }
