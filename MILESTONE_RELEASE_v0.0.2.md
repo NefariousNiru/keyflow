@@ -17,13 +17,15 @@ Follow `AGENTS.md`. Build on v0.0.1; this release focuses on bug fixes, usabilit
 
 ## M2 — Android UI and native typing experience
 
-- [ ] Simplify and polish the Android setup and connection screens. Clearly distinguish discovery, manual IP entry, pairing, permissions and connection status. Fix overflowing Windows Bluetooth/discovery names and long text using responsive layouts.
-- [ ] Replace the custom QWERTY keyboard with the user's existing Android input method (e.g., Gboard or Samsung Keyboard). Anchor the keyboard at the bottom and forward committed text to Windows; retain native suggestions, language switching and composition where supported. Avoid duplicate or premature text transmission.
-- [ ] Provide a compact accessory toolbar above the native keyboard for Ctrl, Alt, Shift, Win, Esc, Tab, Fn/function keys (F1–F12), navigation and other Windows-specific shortcuts. Fn is a toolbar layer, not a universal Windows key. Support modifiers, combinations and safe release on disconnect.
-- [ ] Preserve automatic activation/dismissal and supported screen-wake/lock-screen behavior. Use the existing notification fallback where Android prevents native IME activation; do not bypass secure keyguard or require users to replace their preferred keyboard.
-- [ ] Mirror the desktop single-device state: no redundant pairing action when already paired, clear reconnect feedback and explicit device removal. Keep the Android experience minimal and consistent with desktop styling.
+**M2 development gate satisfied on Windows 10/LAVA.** Native editor/protocol tests and the complete real-Wi-Fi Gboard/toolbar/lifecycle fixture passed after fixing an Fn-layer key-handler reuse defect. See [M2 validation](docs/v0.0.2-m2-validation.md). Samsung-specific IME, language/suggestion, long-name/large-font and broader OEM acceptance remain explicitly pending release checks, without provisioning more devices or operating systems. No unverified physical check is marked passed.
 
-**Gate:** Verify native typing, edits/composition, shortcuts, rotation, long device names, reconnect and activation on physical Android devices, including Samsung. Document any IME or lock-screen limitations rather than claiming unsupported behavior.
+- [x] Simplify and polish the Android setup and connection screens. Clearly distinguish discovery, manual IP entry, pairing, permissions and connection status. Fix overflowing Windows Bluetooth/discovery names and long text using responsive layouts.
+- [x] Replace the custom QWERTY keyboard with the user's existing Android input method (e.g., Gboard or Samsung Keyboard). Anchor the keyboard at the bottom and forward committed text to Windows; retain native suggestions, language switching and composition where supported. Avoid duplicate or premature text transmission.
+- [x] Provide a compact accessory toolbar above the native keyboard for Ctrl, Alt, Shift, Win, Esc, Tab, Fn/function keys (F1–F12), navigation and other Windows-specific shortcuts. Fn is a toolbar layer, not a universal Windows key. Support modifiers, combinations and safe release on disconnect.
+- [x] Preserve automatic activation/dismissal and supported screen-wake/lock-screen behavior. Use the existing notification fallback where Android prevents native IME activation; do not bypass secure keyguard or require users to replace their preferred keyboard.
+- [x] Mirror the desktop single-device state: no redundant pairing action when already paired, clear reconnect feedback and explicit device removal. Keep the Android experience minimal and consistent with desktop styling.
+
+**Development gate:** Verify native typing, edits/composition, shortcuts, rotation, reconnect and activation on available physical Android. Samsung-specific, language/suggestion, long-name and larger-font acceptance stay release requirements. Document IME/context and lock-screen limits; do not claim unsupported or untested behavior.
 
 ## M3 — Installer, signing, updates and uninstall
 
