@@ -11,10 +11,24 @@ The release implementation builds a per-user Windows x64 setup EXE, a signed And
 | Bundled runtime | The installed process loaded coreclr.dll from its installation directory. It stayed running, a second invocation exited, and the supported exit signal stopped the original process. |
 | Uninstall | Silent uninstall removed the installed application executable and startup entry while preserving existing pairing data. Interactive credential deletion and UAC firewall cleanup are implemented but were not exercised in the silent test. |
 | Android source build | Debug, instrumentation and unsigned Release APK builds and Android lint passed on the local toolchain. JVM unit tests reported NO-SOURCE. |
+| Stable Android signing | Created the approved RSA-3072 release identity outside the workspace with restricted local ACLs and a DPAPI CurrentUser password backup. Encrypted GitHub secrets are restricted to version-tag deployments. Signed Release build and release lint passed. |
+| Signed LAVA installation/update | Replaced the disposable development APK after confirming no saved pairing existed. The signed v0.0.1 APK installed, updated with the same identity and cold-launched on LAVA Android 14. Installed package metadata reported versionCode 1, minSdk 29 and targetSdk 37 without DEBUGGABLE. |
+| Published artifacts | The protected Release workflow and tag CI passed. Public v0.0.1 contains the signed APK, unsigned Windows installer, SHA256SUMS.txt and dependency notices. All assets were downloaded again and their published checksums verified. |
+| Downloaded installer | The GitHub-built installer passed install, upgrade, startup opt-in, bundled-runtime loading, single-instance, graceful shutdown and silent uninstall checks on Windows 10. |
+| Downloaded APK | The GitHub-built APK matched the stable signer certificate and updated and cold-launched successfully on the LAVA. |
 | Core and transport regression | Seeded protocol/focus checks, DPAPI privacy/tamper checks, TLS pinning/ciphertext checks, route-loss cleanup and heartbeat/watchdog checks passed. |
 | Screenshots | README images capture the actual LAVA setup screen and Windows installer welcome page. |
 
-Stable signing provisioning, signed-APK installation/update and final release-asset verification must complete before publication. The tag workflow verifies the APK signature and publishes a draft only after its build/test steps pass. Signed Android key provisioning requires explicit approval for protected local storage and encrypted GitHub secret transfer.
+Stable signing provisioning, signed-APK installation/update and published-asset verification are complete with the user's explicit approval. The tag workflow verified the APK signature and published from its draft after the build/test steps passed.
+
+The Android signer certificate SHA-256 fingerprint is 593767ec7b288abe5c66dd19a8a0c01f55a4230b9a50cd2f0c1e78b291bfba90.
+
+| Published file | SHA-256 |
+| --- | --- |
+| KeyFlow-0.0.1-android.apk | b04be8e4ef5d793ba7842b94a637f7dd61a3a3eed348112e6e816a19c53a30ec |
+| KeyFlow-0.0.1-windows-x64-setup.exe | cb8bc31da0db60acfddb53a688d216181c71045ff3e96f3fac520f68d692cb5e |
+
+[Public release](https://github.com/NefariousNiru/keyflow/releases/tag/v0.0.1) · [Release workflow](https://github.com/NefariousNiru/keyflow/actions/runs/46309910302) · [Tag CI](https://github.com/NefariousNiru/keyflow/actions/runs/46309910286)
 
 ## Scope and limits
 
