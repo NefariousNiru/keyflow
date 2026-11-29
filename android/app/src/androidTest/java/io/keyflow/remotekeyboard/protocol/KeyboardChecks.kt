@@ -155,6 +155,7 @@ internal object KeyboardChecks {
             await("landscape configuration") {
                 context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             }
+            ui.waitForIdle(300, 5000)
             await("keyboard after landscape rotation") { find(ui, "Dismiss") != null }
             tap(ui, "Dismiss")
             await("dismissed keyboard") { find(ui, "Dismiss") == null }
@@ -172,7 +173,7 @@ internal object KeyboardChecks {
             check(find(ui, "Dismiss") == null) { "A background request bypassed the fallback policy." }
             shell(ui, "cmd statusbar expand-notifications")
             await("fallback notification") { find(ui, "Desktop keyboard is ready") != null }
-            tap(ui, "Desktop keyboard is ready")
+            activateNotification(ui, "Desktop keyboard is ready")
             await("notification opened keyboard") { find(ui, "Dismiss") != null }
             report("M3_FALLBACK_OK")
 
@@ -253,6 +254,7 @@ internal object KeyboardChecks {
     }
 
     private fun tap(ui: UiAutomation, label: String) {
+        ui.waitForIdle(150, 5000)
         val bounds = Rect()
         await(label) {
             val node = find(ui, label) ?: return@await false
@@ -261,6 +263,13 @@ internal object KeyboardChecks {
         }
         shell(ui, "input tap " + bounds.centerX() + " " + bounds.centerY())
         SystemClock.sleep(100)
+    }
+
+    private fun activateNotification(ui: UiAutomation, label: String) {
+        ui.waitForIdle(300, 5000)
+        var node = requireNotNull(find(ui, label))
+        while (!node.isClickable) node = node.parent ?: error("Notification has no clickable container.")
+        check(node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "Notification action was rejected." }
     }
 
     private fun shell(ui: UiAutomation, command: String): String =

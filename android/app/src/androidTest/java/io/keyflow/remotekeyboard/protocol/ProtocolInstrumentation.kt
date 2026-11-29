@@ -56,6 +56,7 @@ class ProtocolInstrumentation : Instrumentation() {
                 KeyboardChecks.models()
                 checkProtocol()
                 checkAuthorization()
+                checkSeededFrames()
             }
             finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "Keyflow protocol checks passed\n") })
         } catch (error: Exception) {
@@ -101,6 +102,20 @@ class ProtocolInstrumentation : Instrumentation() {
             check(rejectedOutput.size() == 0)
         }
         check(!WireMessage.Text(id, 1, 1, "synthetic-payload").toString().contains("synthetic-payload"))
+    }
+
+    private fun checkSeededFrames() {
+        val random = kotlin.random.Random(0x4B46)
+        repeat(2000) {
+            val body = random.nextBytes(random.nextInt(1, 512))
+            try { FrameCodec.read(framed(body)) } catch (_: IOException) { }
+        }
+        repeat(500) {
+            val message = WireMessage.Text(UUID.randomUUID(), 1, 1, "x".repeat(random.nextInt(1, 1025)))
+            val bytes = ByteArrayOutputStream()
+            FrameCodec.write(DataOutputStream(bytes), message)
+            check(FrameCodec.read(DataInputStream(ByteArrayInputStream(bytes.toByteArray()))) == message)
+        }
     }
 
     private fun checkAuthorization() {

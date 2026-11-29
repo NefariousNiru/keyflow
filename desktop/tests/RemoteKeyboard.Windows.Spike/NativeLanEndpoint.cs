@@ -30,12 +30,13 @@ internal static class NativeLanEndpoint
         var trust = new DesktopTrust(store, pairing, TimeProvider.System);
         var link = WindowsWifi.ListEligible().Single(item => item.IsPublic);
         var selection = link.SelectPublicPeer(phone) ?? throw new InvalidOperationException("Phone must be on-link.");
-        using var native = new WindowsInput();
-        var host = new LanHost(trust, pairing, identity, native, focusEvents: native.FocusEvents);
-        using var stopped = new CancellationTokenSource(TimeSpan.FromSeconds(100));
-        using var form = new Form { Text = "KeyFlow physical Wi-Fi synthetic input" };
+        using var form = new Form { Text = "KeyFlow physical Wi-Fi synthetic input", TopMost = true };
         using var field = new TextBox { Dock = DockStyle.Top };
         form.Controls.Add(field);
+        using var native = new WindowsInput(restrictedWindow: form.Handle);
+        native.SessionStarted += () => form.BeginInvoke(() => { form.Activate(); field.Focus(); native.Refresh(); });
+        var host = new LanHost(trust, pairing, identity, native, focusEvents: native.FocusEvents);
+        using var stopped = new CancellationTokenSource(TimeSpan.FromSeconds(180));
         field.TextChanged += (_, _) =>
         {
             if (field.Text == "m2-synthetic") { Console.WriteLine("AUTHENTICATED_NATIVE"); field.Clear(); }
@@ -50,7 +51,12 @@ internal static class NativeLanEndpoint
             form.Activate();
             field.Focus();
             native.Refresh();
-            await Task.Run(() => Console.ReadLine());
+            await Task.Run(() =>
+            {
+                while (Console.ReadLine() is { Length: > 0 } command)
+                    if (command == "focus")
+                        form.BeginInvoke(() => { form.Activate(); field.Focus(); native.Refresh(); });
+            });
             form.Close();
         };
         Application.Run(form);

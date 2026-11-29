@@ -9,3 +9,5 @@ Manual keyboard activation is an explicit tray action scoped to the restored for
 Canonical keys map to Windows virtual keys, then to scan codes using the foreground thread's keyboard layout. Unicode uses UTF-16 SendInput packets. Native ownership prevents releasing keys that the adapter never pressed. A key already held before a remote press causes rejection. Secure desktop input is rejected and any outstanding native releases are deferred until an ordinary input desktop is available.
 
 The adapter uses managed Windows UI Automation on an MTA worker, following the platform threading guidance. [Microsoft UI Automation threading](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-threading)
+
+M5 preserves the key-down scan code for key-up even if the keyboard layout changes. Failed releases retain native ownership for a later safe release attempt. The constructor initializes its timer before starting the worker. Synthetic fixtures can restrict the adapter to their own window, preventing a test from targeting another foreground application.

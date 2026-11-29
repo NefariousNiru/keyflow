@@ -4,6 +4,11 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+if (args is ["--storage-privacy"])
+{
+    StoragePrivacyChecks.Run();
+    return;
+}
 if (args is ["--native-lan", var nativeDirectory, var nativePhone])
 {
     NativeLanEndpoint.Run(nativeDirectory, nativePhone);

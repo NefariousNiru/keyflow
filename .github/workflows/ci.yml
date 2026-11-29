@@ -19,6 +19,8 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build desktop/RemoteKeyboard.slnx -c Release
       - run: dotnet run --project desktop/tests/RemoteKeyboard.Core.Tests -c Release --no-build
+      - run: dotnet run --project desktop/tests/RemoteKeyboard.Windows.Spike -c Release --no-build -- --storage-privacy
+      - run: dotnet run --project desktop/tests/RemoteKeyboard.Windows.Spike -c Release --no-build
       - run: dotnet publish desktop/RemoteKeyboard.Windows -c Release -r win-x64 --self-contained -o artifacts/windows
       - run: dotnet list desktop/RemoteKeyboard.slnx package --vulnerable --include-transitive
 

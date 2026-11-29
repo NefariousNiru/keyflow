@@ -33,4 +33,7 @@
     <string name="keyboard_notifications">Allow keyboard notifications</string>
     <string name="service_stopped">Desktop connection is stopped.</string>
     <string name="keyboard_bluetooth_name">Discoverable Windows Bluetooth name</string>
+    <string name="samsung_battery_help">If KeyFlow disconnects in the background, check Settings → Battery → Background usage limits. Remove KeyFlow from Sleeping or Deep sleeping apps. You can add it to Never sleeping apps if needed. This can increase battery use.</string>
+    <string name="battery_help">Battery restrictions can delay the keyboard while the app is in the background. Review KeyFlow battery settings if the connection stops.</string>
+    <string name="battery_settings">App battery settings</string>
 </resources>

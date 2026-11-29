@@ -38,7 +38,8 @@ internal static class PinnedTlsChecks
 
         var serverTask = PinnedTls.AuthenticateAsync(serverConnection.GetStream(), true, server,
             PinnedTls.ComputeSpkiPin(expectedClient), "localhost", TimeProvider.System, timeout.Token);
-        var clientTask = PinnedTls.AuthenticateAsync(clientConnection.GetStream(), false, client,
+        using var capture = new CiphertextCapture(clientConnection.GetStream());
+        var clientTask = PinnedTls.AuthenticateAsync(capture, false, client,
             PinnedTls.ComputeSpkiPin(expectedServer), "localhost", TimeProvider.System, timeout.Token);
         try
         {
@@ -50,6 +51,19 @@ internal static class PinnedTlsChecks
             await FrameCodec.WriteAsync(clientTask.Result, hello, timeout.Token);
             if (!hello.Equals(await FrameCodec.ReadAsync(serverTask.Result, timeout.Token)))
                 throw new InvalidOperationException("Authenticated TLS frame did not round trip.");
+            const string sentinel = "keyflow-synthetic-ciphertext-check";
+            var text = new TextCommit(Guid.NewGuid(), 1, 1, sentinel);
+            await FrameCodec.WriteAsync(clientTask.Result, text, timeout.Token);
+            if (await FrameCodec.ReadAsync(serverTask.Result, timeout.Token) != text)
+                throw new InvalidOperationException("Encrypted synthetic text did not round trip.");
+            var wire = capture.Snapshot();
+            try
+            {
+                if (System.Text.Encoding.UTF8.GetString(wire).Contains(sentinel, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Synthetic text appeared in TCP ciphertext capture.");
+            }
+            finally { Array.Clear(wire); }
+            Console.WriteLine("Bounded TCP-stream ciphertext capture contained no synthetic plaintext.");
             Console.WriteLine($"Production transport negotiated {clientTask.Result.SslProtocol} with {clientTask.Result.NegotiatedCipherSuite}.");
         }
         catch (Exception error) when (!shouldSucceed && (error is AuthenticationException or IOException) &&
