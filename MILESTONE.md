@@ -65,12 +65,12 @@ M1 implemented production identity binding. Remaining release validation is trac
 - [x] Final README with installation, pairing, feature overview, permissions, VPN/lock-screen caveats, actual screenshots, architecture, build commands, troubleshooting and security reporting.
 - [x] Implement self-contained Windows x64 publish and standalone per-user setup EXE, opt-in startup, upgrade, graceful shutdown and uninstall. Smoke-test installation, bundled runtime loading, startup opt-in, upgrade and uninstall on the available Windows 10 PC.
 - [ ] Complete clean install, upgrade, startup and uninstall on clean Windows 10 22H2 and Windows 11 VMs, including firewall-rule enforcement and interactive credential removal.
-- [ ] Stable signed Android release APK; test install and update with same signing identity. Android SDK/ABI support documented.
+- [x] Stable signed Android release APK; verify signature, release metadata, install and same-key update on LAVA Android 14. Android SDK/ABI support documented.
 - [x] Implement PR checks and a tag release workflow that tests sources, builds setup EXE and signed APK, verifies signatures, and publishes SHA-256 checksums, dependency notices and versioned release notes through a draft.
-- [ ] Provision protected stable signing secrets, publish v0.0.1 and independently verify the downloaded APK, installer and checksums. Windows artifacts are explicitly unsigned.
+- [x] Provision protected stable signing secrets, publish v0.0.1 and independently verify the downloaded APK, installer and checksums. Windows artifacts are explicitly unsigned.
 - Development gate: build and smoke-test the installer and APK on available targets.
 
-See [M6 validation](docs/m6-validation.md) for actual packaging evidence and remaining signing/publication steps. The user requested v0.0.1 artifact delivery using the available hardware. Unverified release assurance items below remain visible and unchecked.
+**Packaging development gate closed.** v0.0.1 is published with the signed APK, unsigned self-contained Windows installer, checksums and release notes. Installation/update and downloaded-asset checks passed on the available LAVA and Windows 10 PC. See [M6 validation](docs/m6-validation.md). The user requested initial artifact delivery using available hardware. Unverified production assurance items below remain visible and unchecked.
 
 ### Release validation carried forward from M0–M3
 

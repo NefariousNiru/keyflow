@@ -2,6 +2,8 @@
 
 Release builds run natively on Windows from a tag on master. PR workflows use no release signing secrets.
 
+Active rulesets restrict updates and PR merges into main/master to the NefariousNiru account. A separate ruleset blocks force pushes and deletion of those branches for every account. These branch rules leave version-tag deployments and release-asset publication available.
+
 1. Update Android versionName/versionCode, Windows version metadata and docs/releases versioned notes.
 2. Build and test the PR, merge it, then push its numeric version tag such as v0.0.1.
 3. The Release workflow verifies tag ancestry, runs core/storage/TLS and Android checks, builds the installer and signed APK, verifies the APK signature and publishes checksums and notes through a draft release.
