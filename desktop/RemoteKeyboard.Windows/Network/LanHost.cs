@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using System.IO;
 using System.ComponentModel;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -22,6 +23,7 @@ public sealed class LanHost(
     private readonly SemaphoreSlim inputSession = new(1, 1);
     private CancellationTokenSource? activeLink;
     private bool suspended;
+    private bool locked;
     private volatile WifiLink? listening;
     private volatile string status = "Waiting for trusted Wi-Fi";
 
@@ -34,6 +36,7 @@ public sealed class LanHost(
         NetworkChange.NetworkAddressChanged += OnAddressChanged;
         NetworkChange.NetworkAvailabilityChanged += OnAvailabilityChanged;
         SystemEvents.PowerModeChanged += OnPowerChanged;
+        SystemEvents.SessionSwitch += OnSessionChanged;
         try
         {
             while (!token.IsCancellationRequested)
@@ -41,7 +44,7 @@ public sealed class LanHost(
                 using var generation = CancellationTokenSource.CreateLinkedTokenSource(token);
                 lock (state)
                 {
-                    if (!suspended)
+                    if (!suspended && !locked)
                         activeLink = generation;
                 }
 
@@ -78,6 +81,7 @@ public sealed class LanHost(
         finally
         {
             SystemEvents.PowerModeChanged -= OnPowerChanged;
+            SystemEvents.SessionSwitch -= OnSessionChanged;
             NetworkChange.NetworkAvailabilityChanged -= OnAvailabilityChanged;
             NetworkChange.NetworkAddressChanged -= OnAddressChanged;
             listening = null;
@@ -219,5 +223,16 @@ public sealed class LanHost(
     {
         lock (state)
             activeLink?.Cancel();
+    }
+
+    private void OnSessionChanged(object sender, SessionSwitchEventArgs args)
+    {
+        lock (state)
+        {
+            if (args.Reason == SessionSwitchReason.SessionUnlock) locked = false;
+            else if (args.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionLogoff or
+                SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect) locked = true;
+            activeLink?.Cancel();
+        }
     }
 }

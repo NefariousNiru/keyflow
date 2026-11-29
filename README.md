@@ -1,6 +1,6 @@
 # KeyFlow
 
-KeyFlow is a local-only Android keyboard for Windows under development. The Android keyboard pairs with Windows and exchanges authenticated input over selected Wi-Fi. Native Windows focus and input integration is scheduled for M4.
+KeyFlow is a local-only Android keyboard for Windows under development. The Android keyboard pairs with Windows and exchanges authenticated input over selected Wi-Fi. The Windows tray agent detects editable focus and injects canonical keys and Unicode through the native input adapter. See the milestone validation notes for tested coverage.
 
 ## Development on Windows
 

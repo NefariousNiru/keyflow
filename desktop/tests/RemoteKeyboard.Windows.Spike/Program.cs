@@ -4,6 +4,11 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+if (args is ["--native-lan", var nativeDirectory, var nativePhone])
+{
+    NativeLanEndpoint.Run(nativeDirectory, nativePhone);
+    return;
+}
 
 if (args is ["--lan-endpoint", var publicDirectory, var publicMode, var publicPeer])
 {
@@ -20,6 +25,12 @@ if (args is ["--lan-endpoint", var lanDirectory, var lanMode])
 if (args is ["--trust-endpoint", var directory, var mode])
 {
     await TrustEndpoint.RunAsync(directory, mode);
+    return;
+}
+
+if (args is ["--production-input"])
+{
+    ProductionInputCheck.Run();
     return;
 }
 
