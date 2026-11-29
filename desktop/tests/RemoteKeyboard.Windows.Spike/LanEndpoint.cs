@@ -90,6 +90,10 @@ internal static class LanEndpoint
             {
                 switch (text)
                 {
+                    case "q":
+                    case "Q":
+                        Console.WriteLine("NATIVE_IME_Q");
+                        return true;
                     case "\u00E9":
                         Console.WriteLine("UNICODE_OK");
                         return true;

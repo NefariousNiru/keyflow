@@ -3,6 +3,7 @@ param(
     [string]$Adb = 'adb',
     [string]$PublicPhoneAddress,
     [switch]$ForceStopOnly,
+    [switch]$TypingOnly,
     [string]$Harness = "$PSScriptRoot/../../../artifacts/m2-windows/RemoteKeyboard.Windows.Spike.exe"
 )
 $ErrorActionPreference = 'Stop'
@@ -42,6 +43,7 @@ function Expect-Status($Process, [string]$Expected) {
         if ($remaining -le 0) { throw "Missing Android status $Expected." }
         $status = Line $Process $remaining
         if ($status -match '^INSTRUMENTATION_RESULT:') { Write-Host $status }
+        if ($status -match '^INSTRUMENTATION_STATUS: keyboardStatus=M2_') { Write-Host $status }
         if ($status -match '^INSTRUMENTATION_CODE:') { throw "Android ended before $Expected." }
     } until ($status -eq "INSTRUMENTATION_STATUS: keyboardStatus=$Expected")
 }
@@ -65,7 +67,7 @@ try {
         }
     }
 
-    $mode = if ($ForceStopOnly) { 'beforeForceStop' } else { 'keyboard' }
+    $mode = if ($ForceStopOnly) { 'beforeForceStop' } elseif ($TypingOnly) { 'typing' } else { 'keyboard' }
     $phone = Start-Captured $Adb "-s $Serial shell am instrument -w -r -e m3Mode $mode -e trustNamespace $namespace -e lanAddress $address -e lanOtp $otp $runner"
     Expect-Status $phone M3_CONNECTED
     if ($ForceStopOnly) {
@@ -86,6 +88,12 @@ try {
         return
     }
     $desktop.StandardInput.WriteLine('focus')
+    if ($TypingOnly) {
+        Expect-Status $phone M2_TYPING_OK
+        if (-not $phone.WaitForExit(8000) -or $phone.StandardOutput.ReadToEnd() -notmatch 'INSTRUMENTATION_CODE: -1') {
+            throw 'Native typing validation did not complete.'
+        }
+    } else {
     Expect-Status $phone M3_DISMISSED
     Expect-Status $phone M3_BACKGROUND
     $desktop.StandardInput.WriteLine('blur')
@@ -105,16 +113,18 @@ try {
     if (-not $completed -or $result -notmatch 'INSTRUMENTATION_CODE: -1') {
         throw "Android keyboard validation did not complete. $result"
     }
+    }
 
     $desktop.StandardInput.WriteLine()
     if (-not $desktop.WaitForExit(8000)) { throw 'Desktop harness did not finish.' }
     $received = @($desktop.StandardOutput.ReadToEnd() -split '\r?\n' | Where-Object { $_ })
-    $expected = @('KEY Q DOWN','KEY Q UP','KEY Control DOWN','KEY C DOWN','KEY C UP','KEY Control UP','KEY F12 DOWN','KEY F12 UP')
-    if ($desktop.ExitCode -ne 0 -or $received.Count -lt 14 -or
-        ($received[0..7] -join ';') -ne ($expected -join ';') -or
+    $expected = @('NATIVE_IME_Q','KEY Control DOWN','KEY C DOWN','KEY C UP','KEY Control UP','KEY F1 DOWN','KEY F1 UP')
+    if ($desktop.ExitCode -ne 0 -or $received.Count -lt 13 -or
+        ($received[0..6] -join ';') -ne ($expected -join ';') -or
         @($received -eq 'KEY Backspace DOWN').Count -lt 2 -or
         @($received -eq 'KEY Backspace DOWN').Count -ne @($received -eq 'KEY Backspace UP').Count -or
         $received[-2] -ne 'UNICODE_OK' -or $received[-1] -ne 'SUPPLEMENTARY_OK') {
+        Write-Host ('Synthetic fixture markers: ' + ($received -join '; '))
         throw 'The Windows keyboard event order did not match the synthetic gestures.'
     }
     'Physical Wi-Fi keyboard, repeat, rotation, dismissal, notification fallback, reconnection, screen off, and forced Doze passed.'

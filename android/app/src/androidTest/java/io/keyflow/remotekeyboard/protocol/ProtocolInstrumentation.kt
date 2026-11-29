@@ -53,6 +53,7 @@ class ProtocolInstrumentation : Instrumentation() {
                     sendStatus(1, Bundle().apply { putInt("trustPort", port) })
                 }
             } else {
+                NativeImeChecks.run(this)
                 TrustScenario.singlePeer(targetContext)
                 KeyboardChecks.models()
                 checkProtocol()
@@ -62,6 +63,7 @@ class ProtocolInstrumentation : Instrumentation() {
             finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "Keyflow protocol checks passed\n") })
         } catch (error: Exception) {
             finish(Activity.RESULT_CANCELED, Bundle().apply {
+                putString("location", error.stackTrace.firstOrNull { it.className.startsWith("io.keyflow") }?.toString())
                 putString("stream", "Keyflow protocol checks failed: " + error.javaClass.simpleName + " " + error.message + " " + error.cause?.message + "\n")
             })
         }

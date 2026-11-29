@@ -19,6 +19,11 @@ import io.keyflow.remotekeyboard.keyboard.KeyboardState
 import io.keyflow.remotekeyboard.keyboard.ModifierMode
 import io.keyflow.remotekeyboard.keyboard.RemoteKey
 import io.keyflow.remotekeyboard.keyboard.unicodeScalar
+import io.keyflow.remotekeyboard.keyboard.NativeEditor
+import io.keyflow.remotekeyboard.keyboard.KeyboardActivity
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import io.keyflow.remotekeyboard.network.LanStatus
 import io.keyflow.remotekeyboard.network.WifiLink
 import io.keyflow.remotekeyboard.network.WifiMonitor
@@ -84,7 +89,7 @@ internal object KeyboardChecks {
     fun physical(
         test: Instrumentation, mode: String, namespace: String, address: String, otp: String?, report: (String) -> Unit
     ) {
-        require(mode in setOf("keyboard", "beforeForceStop", "afterForceStop"))
+        require(mode in setOf("keyboard", "typing", "beforeForceStop", "afterForceStop"))
         require(Regex("keyflow-test-[0-9a-f]{16}").matches(namespace))
         val context = test.targetContext
         check(!context.getSystemService(KeyguardManager::class.java).isDeviceLocked) { "Unlock the device to start this test." }
@@ -103,6 +108,8 @@ internal object KeyboardChecks {
         preferences.saveManual(requireNotNull(parseManualAddress(address)))
         val service = Intent(context, KeyboardTestService::class.java).putExtra("trustNamespace", namespace)
         val ui = test.uiAutomation
+        ui.serviceInfo = ui.serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        val keyboardMonitor = test.addMonitor(KeyboardActivity::class.java.name, null, false)
         val previousRotation = shell(ui, "settings get system user_rotation").trim().toIntOrNull() ?: 0
         val automaticRotation = shell(ui, "settings get system accelerometer_rotation").trim() == "1"
         var rotationChanged = false
@@ -129,12 +136,26 @@ internal object KeyboardChecks {
             }
             if (mode == "afterForceStop") return
 
-            await("foreground keyboard") { find(ui, "Q") != null }
-            tap(ui, "Q")
-            tap(ui, "Copy")
+            await("foreground keyboard") { find(ui, "Type on your computer") != null }
+            val keyboard = requireNotNull(keyboardMonitor.waitForActivityWithTimeout(8000))
+            await("selected phone IME") {
+                val status = shell(ui, "dumpsys input_method")
+                status.contains("mInputShown=true") || status.contains("mIsInputViewShown=true")
+            }
+            val letter = if (find(ui, "q") != null) "q" else if (find(ui, "Q") != null) "Q" else null
+            if (letter != null) {
+                tap(ui, letter)
+                test.runOnMainSync { check(requireNotNull(findEditor(keyboard.window.decorView)).finishComposition()) }
+                report("M2_GBOARD_TOUCH")
+            } else {
+                test.sendStringSync("q")
+                report("M2_HARDWARE_INPUT_PATH")
+            }
+            tap(ui, "Ctrl off")
+            test.sendStringSync("c")
             tap(ui, "Fn")
-            tap(ui, "F12")
-            tap(ui, "ABC")
+            tap(ui, "F1")
+            tap(ui, "Fn")
             val back = Rect()
             await("Backspace bounds") {
                 val node = find(ui, "Backspace") ?: return@await false
@@ -145,10 +166,17 @@ internal object KeyboardChecks {
             val y = back.centerY()
             shell(ui, "input touchscreen swipe $x $y $x $y 780")
             SystemClock.sleep(200)
-            tap(ui, "Unicode")
-            tap(ui, "é")
-            for (digit in "1F642") tap(ui, "Hex $digit")
-            tap(ui, "Send character")
+            test.runOnMainSync {
+                val editor = requireNotNull(findEditor(keyboard.window.decorView))
+                val input = editor.onCreateInputConnection(EditorInfo())
+                check(input.setComposingText("e", 1) && input.setComposingText("é", 1))
+                check(input.commitText("é", 1) && input.finishComposingText())
+                check(input.commitText("🙂", 1) && input.finishComposingText())
+            }
+            // Let the synthetic commit reach the fixture before deliberately invalidating
+            // activity visibility/queued input in the rotation or service-stop scenarios.
+            SystemClock.sleep(400)
+            if (mode == "typing") { report("M2_TYPING_OK"); return }
 
             rotationChanged = ui.setRotation(UiAutomation.ROTATION_FREEZE_90)
             check(rotationChanged) { "The device did not accept landscape rotation." }
@@ -227,6 +255,7 @@ internal object KeyboardChecks {
                 report("M3_KEYGUARD_OK")
             }
         } finally {
+            test.removeMonitor(keyboardMonitor)
             if (needsWake) shell(ui, "input keyevent KEYCODE_WAKEUP")
             if (rotationChanged) ui.setRotation(if (automaticRotation) UiAutomation.ROTATION_UNFREEZE else previousRotation)
             shell(ui, "cmd statusbar collapse")
@@ -242,14 +271,20 @@ internal object KeyboardChecks {
     }
 
     private fun find(ui: UiAutomation, value: String): AccessibilityNodeInfo? {
-        val root = ui.rootInActiveWindow ?: return null
         val pending = ArrayDeque<AccessibilityNodeInfo>()
-        pending.add(root)
+        ui.rootInActiveWindow?.let(pending::add)
+        ui.windows.forEach { it.root?.let(pending::add) }
         while (pending.isNotEmpty()) {
             val node = pending.removeFirst()
             if (node.text?.toString() == value || node.contentDescription?.toString() == value) return node
             for (index in 0 until node.childCount) node.getChild(index)?.let(pending::add)
         }
+        return null
+    }
+
+    private fun findEditor(view: View): NativeEditor? {
+        if (view is NativeEditor) return view
+        if (view is ViewGroup) for (index in 0 until view.childCount) findEditor(view.getChildAt(index))?.let { return it }
         return null
     }
 

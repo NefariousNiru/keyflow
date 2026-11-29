@@ -17,6 +17,8 @@ Follow `AGENTS.md`. Build on v0.0.1; this release focuses on bug fixes, usabilit
 
 ## M2 — Android UI and native typing experience
 
+**In progress.** Native IME editor, Windows accessory toolbar and setup simplification are implemented on a feature branch. Initial device editor/protocol tests passed; the full Wi-Fi lifecycle run reached its final assertion but its event-order check failed. Resolve and rerun that check before closing M2. See [M2 validation](docs/v0.0.2-m2-validation.md). Samsung-specific acceptance remains a release check, without provisioning more devices or operating systems.
+
 - [ ] Simplify and polish the Android setup and connection screens. Clearly distinguish discovery, manual IP entry, pairing, permissions and connection status. Fix overflowing Windows Bluetooth/discovery names and long text using responsive layouts.
 - [ ] Replace the custom QWERTY keyboard with the user's existing Android input method (e.g., Gboard or Samsung Keyboard). Anchor the keyboard at the bottom and forward committed text to Windows; retain native suggestions, language switching and composition where supported. Avoid duplicate or premature text transmission.
 - [ ] Provide a compact accessory toolbar above the native keyboard for Ctrl, Alt, Shift, Win, Esc, Tab, Fn/function keys (F1–F12), navigation and other Windows-specific shortcuts. Fn is a toolbar layer, not a universal Windows key. Support modifiers, combinations and safe release on disconnect.

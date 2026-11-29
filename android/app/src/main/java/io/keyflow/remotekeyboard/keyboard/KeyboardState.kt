@@ -72,6 +72,63 @@ internal class KeyboardState {
         pressed.clear()
     }
 
+    /** IME commits use Unicode; Windows shortcut modifiers require a single canonical key. */
+    fun text(value: String): List<KeyboardInput>? {
+        if (value.isEmpty()) return emptyList()
+        if (value.length > 1024) return null
+        val selected = MODIFIERS.filter { mode(it) != ModifierMode.OFF || it in pressed }
+        if (selected.any { it != RemoteKey.Shift }) {
+            val punctuation = if (value.length == 1) mapOf(
+                '`' to RemoteKey.Grave, '-' to RemoteKey.Minus, '=' to RemoteKey.Equal,
+                '[' to RemoteKey.LeftBracket, ']' to RemoteKey.RightBracket, '\\' to RemoteKey.Backslash,
+                ';' to RemoteKey.Semicolon, '\'' to RemoteKey.Apostrophe, ',' to RemoteKey.Comma,
+                '.' to RemoteKey.Period, '/' to RemoteKey.Slash,
+                '~' to RemoteKey.Grave, '_' to RemoteKey.Minus, '+' to RemoteKey.Equal,
+                '{' to RemoteKey.LeftBracket, '}' to RemoteKey.RightBracket, '|' to RemoteKey.Backslash,
+                ':' to RemoteKey.Semicolon, '"' to RemoteKey.Apostrophe, '<' to RemoteKey.Comma,
+                '>' to RemoteKey.Period, '?' to RemoteKey.Slash,
+                '!' to RemoteKey.Digit1, '@' to RemoteKey.Digit2, '#' to RemoteKey.Digit3,
+                '$' to RemoteKey.Digit4, '%' to RemoteKey.Digit5, '^' to RemoteKey.Digit6,
+                '&' to RemoteKey.Digit7, '*' to RemoteKey.Digit8, '(' to RemoteKey.Digit9, ')' to RemoteKey.Digit0
+            )[value[0]] else null
+            val key = when {
+                value.length == 1 && value[0].isLetter() && value[0].uppercaseChar() in 'A'..'Z' -> RemoteKey.valueOf(value.uppercase(java.util.Locale.ROOT))
+                value.length == 1 && value[0] in '0'..'9' -> RemoteKey.valueOf("Digit${value[0]}")
+                value == " " -> RemoteKey.Space
+                punctuation != null -> punctuation
+                else -> return null
+            }
+            if (value.length == 1 && value[0] in "~_+{}|:\"<>?!@#$%^&*()" && RemoteKey.Shift !in selected)
+                return shortcut(key, *(selected + RemoteKey.Shift).toTypedArray())
+            return press(key)
+        }
+        val result = mutableListOf<KeyboardInput>()
+        val text = if (RemoteKey.Shift in selected) value.uppercase(java.util.Locale.ROOT) else value
+        if (text.length > 1024) return null
+        val pending = StringBuilder()
+        fun flush() { if (pending.isNotEmpty()) { result += KeyboardInput.Text(pending.toString()); pending.clear() } }
+        var index = 0
+        while (index < text.length) {
+            val cp = Character.codePointAt(text, index)
+            if (cp in 0xD800..0xDFFF) return null
+            when (cp) {
+                10, 13, 9 -> {
+                    flush()
+                    val key = if (cp == 9) RemoteKey.Tab else RemoteKey.Enter
+                    result += listOf(KeyboardInput.Key(key, true), KeyboardInput.Key(key, false))
+                    if (cp == 13 && index + 1 < text.length && text[index + 1] == '\n') index++
+                }
+                else -> { if (Character.isISOControl(cp)) return null; pending.appendCodePoint(cp) }
+            }
+            index += Character.charCount(cp)
+        }
+        flush()
+        if (result.size > 10 || result.filterIsInstance<KeyboardInput.Text>().any { it.value.toByteArray(Charsets.UTF_8).size > 1024 }) return null
+        pressed.replaceAll { _, _ -> true }
+        modifiers.entries.removeAll { it.value == ModifierMode.NEXT }
+        return result
+    }
+
     private fun chord(key: RemoteKey, held: List<RemoteKey>): List<KeyboardInput> =
         held.map { KeyboardInput.Key(it, true) } +
             listOf(KeyboardInput.Key(key, true), KeyboardInput.Key(key, false)) +
