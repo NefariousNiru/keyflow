@@ -32,7 +32,7 @@ jobs:
           $gradle = Get-Content android/app/build.gradle.kts -Raw
           if (-not $gradle.Contains('versionName = "' + $version + '"')) { throw 'APK version and tag differ.' }
           "KEYFLOW_VERSION=$version" >> $env:GITHUB_ENV
-      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: '10.0.x'
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
