@@ -51,7 +51,10 @@ internal class AndroidTrust(
 
     fun pair(socket: Socket, host: String, otp: CharArray): TrustedConnection =
         withDeadline(socket) {
-            val (stamp, identity) = synchronized(monitor) { revision to store.identity() }
+            val (stamp, identity) = synchronized(monitor) {
+                if (!canPair()) invalid()
+                revision to store.identity()
+            }
             val local = PairingIdentity.android(pin(identity.certificate.publicKey.encoded))
             val peer = PairingExchange.confirm(
                 DataInputStream(socket.getInputStream()), DataOutputStream(socket.getOutputStream()), local, otp
@@ -64,7 +67,7 @@ internal class AndroidTrust(
             val record = TrustedPeer(peerPin, issuedAt, observedAt, observedAt)
             val connection = synchronized(monitor) {
                 val previous = store.load()
-                if (stamp != revision || (previous != null && observedAt < previous.highWater)) invalid()
+                if (!canPair() || stamp != revision || (previous != null && observedAt < previous.highWater)) invalid()
                 install(tls, record)
             }
             try {
@@ -76,6 +79,13 @@ internal class AndroidTrust(
                 throw error
             }
         }
+
+    /** A rollback-invalid record must be explicitly removed, never silently replaced. */
+    fun canPair(): Boolean = synchronized(monitor) {
+        val peer = store.load()
+        val current = now()
+        peer == null || (current >= peer.highWater && current >= peer.localPairedAt.plus(TRUST_LIFETIME))
+    }
 
     fun reconnect(socket: Socket, host: String): TrustedConnection =
         withDeadline(socket) {

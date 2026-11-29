@@ -19,3 +19,4 @@ foreach (var (name, metadata, expected) in cases)
 Console.WriteLine($"Passed {cases.Length} synthetic focus policy cases.");
 await ProtocolChecks.RunAsync();
 await HardeningChecks.RunAsync();
+await SinglePeerChecks.RunAsync();

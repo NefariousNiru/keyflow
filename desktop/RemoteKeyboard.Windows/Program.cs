@@ -24,7 +24,12 @@ internal static class Program
             return;
         }
         using var instance = new Mutex(true, identityName, out bool first);
-        if (!first) return;
+        if (!first)
+        {
+            if (EventWaitHandle.TryOpenExisting(identityName + "-show", out var signal))
+                using (signal) signal.Set();
+            return;
+        }
         ApplicationConfiguration.Initialize();
         using var dispatcher = new Control();
         _ = dispatcher.Handle;
@@ -68,6 +73,33 @@ internal static class Program
         CancellationTokenSource? running = null;
         Task? listening = null;
         WifiSelection? selection = LoadSelection(preference);
+
+        (TrustedPeer? Peer, bool CanPair, bool Unavailable) ReadTrustState()
+        {
+            try { return (trust.Peer, trust.CanPair, false); }
+            catch (Exception error) when (error is IOException or System.Security.Cryptography.CryptographicException or JsonException)
+            {
+                // Retain failed trust and offer explicit removal; never silently authorize replacement.
+                return (null, false, true);
+            }
+        }
+
+        void PairPhone()
+        {
+            if (host.Listening?.Address is { } address && host.ArmPairing() is { } code)
+            {
+                using var dialog = new PairDialog(address.ToString(), code, () => host.Listening is not null && pairing.IsOpen);
+                dialog.ShowDialog();
+                pairing.Cancel();
+            }
+        }
+
+        void RemovePhone()
+        {
+            if (MessageBox.Show("Remove the authorized phone? It will need a new pairing code to connect again.",
+                "Remove phone", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                trust.Revoke();
+        }
 
         void Stop()
         {
@@ -146,19 +178,12 @@ internal static class Program
             menu.Items.Add(networks);
             menu.Items.Add("Configure selected Wi-Fi firewall…", null, async (_, _) => await FirewallSetup.ConfigureAsync(selection));
 
-            var pair = menu.Items.Add("Pair phone", null, (_, _) =>
-            {
-                var address = host.Listening?.Address;
-                if (address is not null && host.ArmPairing() is { } code)
-                {
-                    using var dialog = new PairDialog(address.ToString(), code, () => host.Listening is not null && pairing.IsOpen);
-                    dialog.ShowDialog();
-                    pairing.Cancel();
-                }
-            });
-            pair.Enabled = host.Listening is not null;
+            var saved = ReadTrustState();
+            var pair = menu.Items.Add("Pair phone", null, (_, _) => PairPhone());
+            pair.Visible = saved.CanPair;
+            pair.Enabled = host.Listening is not null && saved.CanPair;
 
-            menu.Items.Add("Revoke phone", null, (_, _) => trust.Revoke());
+            menu.Items.Add("Remove phone", null, (_, _) => RemovePhone()).Enabled = saved.Peer is not null || saved.Unavailable;
             menu.Items.Add(input.Paused ? "Resume" : "Pause", null, (_, _) =>
             {
                 if (running != null) Stop(); else Start();
@@ -192,7 +217,37 @@ internal static class Program
             menu.Items.Add("Exit", null, (_, _) => Application.ExitThread());
         };
 
+        using var window = new DesktopWindow(icon, () =>
+        {
+            var saved = ReadTrustState();
+            var peer = saved.Peer;
+            WifiLink[] networks;
+            try { networks = WindowsWifi.ListEligible().ToArray(); }
+            catch (COMException) { networks = []; }
+            return new DesktopState(running is null, host.Connected, saved.Unavailable || (peer is not null && !saved.CanPair),
+                peer is not null || saved.Unavailable, saved.CanPair, peer?.PairedAt.AddDays(30),
+                saved.Unavailable ? "Saved authorization could not be verified. Remove the saved phone explicitly to pair again."
+                    : selection is null ? "Choose the Wi-Fi shared with your phone to get started." : host.Status,
+                running is null ? null : host.Listening?.Address.ToString(), selection is not null, selection, networks,
+                peer is null ? "Phone" : "ID " + peer.Pin[..12].ToUpperInvariant());
+        }, PairPhone, RemovePhone, () => { if (running is null) Start(); else Stop(); }, chosen =>
+        {
+            if (chosen is null) Select(null);
+            else if (!chosen.IsPublic) Select(chosen.Selection);
+            else if (ChoosePublicPeer(chosen, selection?.PublicPeer, icon) is { } approved) Select(approved);
+        }, async () => await FirewallSetup.ConfigureAsync(selection),
+            () => menu.Show(Cursor.Position));
+        using var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, identityName + "-show");
+        var showRequest = ThreadPool.RegisterWaitForSingleObject(showSignal, (_, _) => dispatcher.BeginInvoke(() =>
+        {
+            window.Show(); window.WindowState = FormWindowState.Normal; window.Activate();
+        }), null, Timeout.Infinite, false);
+        tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left) { window.Show(); window.WindowState = FormWindowState.Normal; window.Activate(); }
+        };
         Start();
+        if (selection is null) window.Show();
         try
         {
             Application.Run();
@@ -200,6 +255,7 @@ internal static class Program
         finally
         {
             shutdown.Unregister(null);
+            showRequest.Unregister(null);
             Stop();
         }
     }
@@ -208,9 +264,9 @@ internal static class Program
     {
         using var dialog = new Form
         {
-            Text = "KeyFlow on Public Wi-Fi", Icon = icon, ClientSize = new Size(390, 140),
-            FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterScreen,
-            MinimizeBox = false, MaximizeBox = false
+            Text = "KeyFlow on Public Wi-Fi", Icon = icon, ClientSize = new Size(420, 240),
+            AutoScaleMode = AutoScaleMode.Dpi, AutoScaleDimensions = new SizeF(96, 96),
+            StartPosition = FormStartPosition.CenterScreen, MinimizeBox = false
         };
         if (!SystemInformation.HighContrast)
         {
@@ -220,13 +276,17 @@ internal static class Program
         using var explanation = new Label
         {
             Text = "Enter the phone's Wi-Fi IPv4 address. Use the same address in the scoped firewall rule.",
-            Location = new Point(12, 12), Size = new Size(365, 45)
+            AutoSize = true, Dock = DockStyle.Top, MaximumSize = new Size(365, 0)
         };
-        using var address = new TextBox { Location = new Point(12, 60), Width = 365, Text = existing ?? "" };
-        using var apply = new Button { Text = "Trust Wi-Fi", Location = new Point(270, 99), Width = 107,
+        using var address = new TextBox { Dock = DockStyle.Top, Text = existing ?? "", AccessibleName = "Phone Wi-Fi IPv4 address" };
+        using var apply = new Button { Text = "Trust Wi-Fi", Dock = DockStyle.Top, AutoSize = true,
             DialogResult = DialogResult.OK, Enabled = link.SelectPublicPeer(address.Text) is not null };
         address.TextChanged += (_, _) => apply.Enabled = link.SelectPublicPeer(address.Text) is not null;
-        dialog.Controls.AddRange([explanation, address, apply]);
+        var content = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1, Padding = new Padding(16) };
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        content.Controls.Add(explanation); content.Controls.Add(address); content.Controls.Add(apply);
+        var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        scroll.Controls.Add(content); dialog.Controls.Add(scroll);
         dialog.AcceptButton = apply;
         return dialog.ShowDialog() == DialogResult.OK ? link.SelectPublicPeer(address.Text) : null;
     }

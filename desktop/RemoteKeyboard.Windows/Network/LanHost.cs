@@ -29,7 +29,9 @@ public sealed class LanHost(
 
     public string Status => status;
     public WifiLink? Listening => listening;
-    public string? ArmPairing() => listening is null ? null : pairing.Arm();
+    public string? ArmPairing() => listening is null ? null : trust.ArmPairing();
+    public bool Connected => Volatile.Read(ref connected) != 0;
+    private int connected;
 
     public async Task RunAsync(WifiSelection selection, CancellationToken token)
     {
@@ -172,6 +174,7 @@ public sealed class LanHost(
                 await inputSession.WaitAsync(dispatch.Token).ConfigureAwait(false);
                 try
                 {
+                    Interlocked.Exchange(ref connected, 1);
                     await LiveDesktopSession.RunAsync(trust, connection, input,
                         () => CurrentLinkAllows(link, endpoint.Address), syntheticFocus, dispatch.Token, focusEvents).ConfigureAwait(false);
                 }
@@ -181,6 +184,7 @@ public sealed class LanHost(
                 }
                 finally
                 {
+                    Interlocked.Exchange(ref connected, 0);
                     inputSession.Release();
                 }
             }

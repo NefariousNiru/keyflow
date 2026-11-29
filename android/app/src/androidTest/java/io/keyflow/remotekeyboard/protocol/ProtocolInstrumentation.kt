@@ -53,6 +53,7 @@ class ProtocolInstrumentation : Instrumentation() {
                     sendStatus(1, Bundle().apply { putInt("trustPort", port) })
                 }
             } else {
+                TrustScenario.singlePeer(targetContext)
                 KeyboardChecks.models()
                 checkProtocol()
                 checkAuthorization()

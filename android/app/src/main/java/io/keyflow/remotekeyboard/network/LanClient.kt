@@ -88,10 +88,13 @@ internal class LanClient(
     fun pair(code: CharArray) = synchronized(state) {
         require(code.size == 6 && code.all { it in '0'..'9' })
         if (closed) return@synchronized
+        if (!trust.canPair()) return@synchronized
         stopLocked()
         pendingCode = code.copyOf()
         startLocked()
     }
+
+    fun canPair(): Boolean = trust.canPair()
 
     fun revoke() = synchronized(state) {
         if (closed) return@synchronized

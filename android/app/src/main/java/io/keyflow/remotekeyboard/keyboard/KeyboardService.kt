@@ -24,6 +24,7 @@ import io.keyflow.remotekeyboard.network.WifiLink
 import io.keyflow.remotekeyboard.network.WifiMonitor
 import io.keyflow.remotekeyboard.network.WifiPreferences
 import io.keyflow.remotekeyboard.pairing.AndroidTrustStore
+import io.keyflow.remotekeyboard.pairing.AndroidTrust
 import java.security.GeneralSecurityException
 import java.util.UUID
 
@@ -36,6 +37,7 @@ internal object KeyboardRuntime {
     var peerPin by mutableStateOf<ByteArray?>(null)
     var launchFailed by mutableStateOf(false)
     var setupVisible = false
+    var canPair by mutableStateOf(true)
 }
 
 internal class KeyboardSettings(context: Context) {
@@ -95,10 +97,12 @@ open class KeyboardService : Service() {
         val store = AndroidTrustStore(this, trustNamespace(intent))
         val controller = LanClient(this, store, changed = { status ->
             val pin = if (status == LanStatus.CONNECTED) readPin(store) else null
+            val canPair = canPairSafely(store)
             handler.post {
                 if (!stopping) {
                     KeyboardRuntime.status = status
                     KeyboardRuntime.peerPin = pin
+                    KeyboardRuntime.canPair = canPair
                 }
             }
         }, focusChanged = { token, pin ->
@@ -244,6 +248,18 @@ open class KeyboardService : Service() {
         null
     } catch (_: GeneralSecurityException) {
         null
+    }
+
+    private fun canPairSafely(store: AndroidTrustStore): Boolean = try {
+        AndroidTrust(store).canPair()
+    } catch (_: java.io.IOException) {
+        false // Corrupt protected trust requires explicit removal.
+    } catch (_: GeneralSecurityException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
+    } catch (_: IllegalStateException) {
+        false
     }
 
     override fun onDestroy() {
