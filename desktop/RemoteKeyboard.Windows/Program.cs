@@ -14,11 +14,23 @@ namespace RemoteKeyboard.Windows;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
-        using var instance = new Mutex(true, @"Local\KeyFlow-" + System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value, out bool first);
+        string identityName = @"Local\KeyFlow-" + System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+        if (args is ["--exit"])
+        {
+            if (EventWaitHandle.TryOpenExisting(identityName + "-exit", out var signal))
+                using (signal) signal.Set();
+            return;
+        }
+        using var instance = new Mutex(true, identityName, out bool first);
         if (!first) return;
         ApplicationConfiguration.Initialize();
+        using var dispatcher = new Control();
+        _ = dispatcher.Handle;
+        using var exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, identityName + "-exit");
+        var shutdown = ThreadPool.RegisterWaitForSingleObject(exitSignal,
+            (_, _) => dispatcher.BeginInvoke(Application.ExitThread), null, Timeout.Infinite, false);
         using var icon = new Icon(typeof(Program), "KeyFlow.ico");
         using var menu = new ContextMenuStrip();
         using var tray = new NotifyIcon
@@ -132,6 +144,7 @@ internal static class Program
             if (selection is not null)
                 networks.DropDownItems.Add("Forget selection", null, (_, _) => Select(null));
             menu.Items.Add(networks);
+            menu.Items.Add("Configure selected Wi-Fi firewall…", null, async (_, _) => await FirewallSetup.ConfigureAsync(selection));
 
             var pair = menu.Items.Add("Pair phone", null, (_, _) =>
             {
@@ -186,6 +199,7 @@ internal static class Program
         }
         finally
         {
+            shutdown.Unregister(null);
             Stop();
         }
     }
