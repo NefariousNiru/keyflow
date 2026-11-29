@@ -43,12 +43,12 @@ M1 implemented production identity binding. Remaining release validation is trac
 - [Visual identity and validation](docs/m3.5-validation.md)
 
 ## M4 — Windows native integration
-- [ ] Interactive user agent, UIA editable focus detection and bounded click fallback, debounce, focus generation and session-lock monitor.
-- [ ] Win32 injection, Unicode and scan-code mapping, modifier ownership/release; manual mode, sensitive-field policy and secure desktop protection.
-- [ ] Tray, startup, DPAPI storage, pairing/revocation window, pause/exit; ensure single instance and clean shutdown.
-- [ ] Test Notepad, Chrome/Edge input and contenteditable, VS Code, Office, terminals, readonly/password fields, same-field clicks, focus changes, Windows lock, elevated apps and disconnect mid-shortcut.
-- [ ] Verify ordinary-user injection stays within UIPI and active, unlocked desktop limits, including elevated apps, Windows lock and secure desktop. Verify held-key release and fail-closed focus revalidation.
-- Development gate: local end-to-end typing and safety behavior on available targets with gaps documented. The full desktop compatibility matrix is tracked in M5.
+- [x] Interactive user agent, UIA editable focus detection and bounded click fallback, debounce, focus generation and session-lock monitor.
+- [x] Win32 injection, Unicode and scan-code mapping, modifier ownership/release; manual mode, sensitive-field policy and secure desktop protection.
+- [x] Tray, startup opt-in, DPAPI storage, pairing/revocation window, pause/exit, single instance and bounded shutdown.
+- [x] Verify native editable input, Unicode, scan codes, automatic password suppression, pause and stale-target rejection in the production adapter. Pair and type from LAVA over Wi-Fi and recover without re-pairing.
+
+**Development gate closed.** The Windows 10 production adapter accepted authenticated LAVA input in a dedicated editable fixture and rejected the tested unsafe target states. See [M4 validation](docs/m4-validation.md). Remaining production application and platform checks are tracked in M6.
 
 ## M5 — Hardening and performance
 - [ ] Threat model review, dependency/license audit, protocol fuzz/property tests, privacy inspection of app-owned storage and network captures with synthetic keys.
@@ -77,5 +77,7 @@ M1 implemented production identity binding. Remaining release validation is trac
 - [ ] **M0/M3 — Android lifecycle.** Verify force-stop recovery and explicit post-boot restart with persisted trust on release builds. Measure natural Doze and battery drain against idle baseline, test battery saver, and verify foreground, background, screen-off, secure keyguard, companion and notification behavior under Samsung OEM power management.
 - [ ] **M3 — Released keyboard.** Verify hardware touch-held modifiers, haptic feedback and latency with the signed APK, plus end-to-end focus and native SendInput with the production Windows agent.
 - [ ] **M3.5 — Release branding.** Verify the Android launcher icon and cold-start splash on supported Android versions, including API 29–30 and themed icon launchers. Verify Windows executable, tray and installer icon presentation on Windows 10 and Windows 11, including high contrast and display scaling.
+- [ ] **M4 — Windows applications and boundaries.** Test Notepad, Chrome/Edge input and contenteditable, VS Code, Office, terminals, read-only and password fields, same-field clicks, focus changes, Windows lock and unlock, elevated apps/UIPI, secure desktop and disconnect mid-shortcut. Verify manual arming, one-minute expiry, exclusion controls, session-owned key release and fail-closed target checks on supported Windows versions.
+- [ ] **M4 — Desktop lifecycle and controls.** Validate tray pair/revoke, OTP expiry and success dismissal, pause/resume, startup opt-in, single instance and clean shutdown in the installed product. Verify revocation, lock and network changes close active sessions and that input stays blocked until a fresh authorized target exists.
 
 **Production release gate.** Resolve release-blocking security failures and complete all mandatory AGENTS.md security, privacy, performance, compatibility and packaging checks. Tagged artifacts must install independently, tests must pass, and compatibility claims must match recorded evidence. Release only with explicit approval.

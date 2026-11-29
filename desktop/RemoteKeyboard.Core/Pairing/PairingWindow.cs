@@ -20,6 +20,12 @@ public sealed class PairingWindow(TimeProvider clock)
     private int attempts;
     private Attempt? activeAttempt;
 
+    /// <summary>Whether the explicitly armed pairing window still has an unconsumed code.</summary>
+    public bool IsOpen
+    {
+        get { lock (gate) { Expire(clock.GetTimestamp()); return code is not null; } }
+    }
+
     /// <summary>Call only in response to a local user's explicit request to pair.</summary>
     public string? Arm()
     {

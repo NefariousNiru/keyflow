@@ -12,6 +12,13 @@ public interface ISessionInput
     void ReleaseKeys(IReadOnlyList<CanonicalKey> keys);
 }
 
+/// <summary>Binds native target validation to the session's wire focus generation.</summary>
+public interface IFocusSessionInput : ISessionInput
+{
+    void BeginSession();
+    void BindFocus(long generation, bool active);
+}
+
 public enum InputResult
 {
     Accepted,

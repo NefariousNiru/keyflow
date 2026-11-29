@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory)] [string]$Serial,
     [string]$Adb = 'adb',
     [string]$PublicPhoneAddress,
+    [switch]$NativeInput,
     [string]$Harness = "$PSScriptRoot/../../../artifacts/m2-windows/RemoteKeyboard.Windows.Spike.exe"
 )
 $ErrorActionPreference = 'Stop'
@@ -45,13 +46,18 @@ function Expect-Status($Process, [string]$Expected) {
     } until ($status -eq "INSTRUMENTATION_STATUS: lanStatus=$Expected")
 }
 function Verify-DesktopInput($Process) {
-    if ((Line $Process 5000) -ne 'AUTHENTICATED') { throw 'The desktop did not accept synthetic authenticated input.' }
+    $expected = if ($NativeInput) { 'AUTHENTICATED_NATIVE' } else { 'AUTHENTICATED' }
+    if ((Line $Process 5000) -ne $expected) { throw 'The desktop did not accept synthetic authenticated input.' }
 }
 
 $endpointArguments = '--lan-endpoint "' + $directory + '" pair'
 if ($PublicPhoneAddress) {
     if ($PublicPhoneAddress -notmatch '^(\d{1,3}\.){3}\d{1,3}$') { throw 'Invalid phone IPv4 address.' }
     $endpointArguments += " $PublicPhoneAddress"
+}
+if ($NativeInput) {
+    if (-not $PublicPhoneAddress) { throw 'Native fixture requires the explicit Public phone address.' }
+    $endpointArguments = '--native-lan "' + $directory + '" ' + $PublicPhoneAddress
 }
 $desktop = Start-Captured $binary $endpointArguments
 $phone = $null

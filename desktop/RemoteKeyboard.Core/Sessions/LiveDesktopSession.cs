@@ -21,6 +21,11 @@ public static class LiveDesktopSession
             new SessionAuthorization(id, connection.Peer.PairedAt, connection.Peer.HighWater, TimeProvider.System), input);
         var sessionGate = new object();
         long focusGeneration = 1;
+        if (input is IFocusSessionInput initial)
+        {
+            initial.BindFocus(1, syntheticFocus);
+            initial.BeginSession();
+        }
         session.SetFocus(focusGeneration, syntheticFocus);
         if (!Allowed())
             return;
@@ -34,6 +39,7 @@ public static class LiveDesktopSession
             return;
 
         using var heartbeat = new PeriodicTimer(HeartbeatInterval);
+        var feedback = Channel.CreateBounded<ProtocolError>(1);
         Task writer = SendHeartbeatAsync();
         Task reader = ReadInputAsync();
         try
@@ -57,9 +63,21 @@ public static class LiveDesktopSession
         {
             var tick = heartbeat.WaitForNextTickAsync(token).AsTask();
             var focus = focusEvents?.WaitToReadAsync(token).AsTask();
+            var failure = feedback.Reader.WaitToReadAsync(token).AsTask();
             while (true)
             {
-                if (focus is not null && await Task.WhenAny(tick, focus).ConfigureAwait(false) == focus)
+                var completed = await Task.WhenAny(focus is null ? [tick, failure] : [tick, failure, focus]).ConfigureAwait(false);
+                if (completed == failure)
+                {
+                    if (feedback.Reader.TryRead(out var error))
+                    {
+                        await FrameCodec.WriteAsync(stream, new ErrorNotice(id, sequence++, error), token);
+                        await stream.FlushAsync(token);
+                    }
+                    failure = feedback.Reader.WaitToReadAsync(token).AsTask();
+                    continue;
+                }
+                if (focus is not null && completed == focus)
                 {
                     if (!await focus.ConfigureAwait(false))
                     {
@@ -71,7 +89,10 @@ public static class LiveDesktopSession
                     if (focusEvents!.TryRead(out bool active))
                     {
                         lock (sessionGate)
+                        {
+                            if (input is IFocusSessionInput native) native.BindFocus(focusGeneration + 1, active);
                             session.SetFocus(++focusGeneration, active);
+                        }
                         await FrameCodec.WriteAsync(stream, new FocusState(id, sequence++, focusGeneration, active), token);
                         await stream.FlushAsync(token);
                     }
@@ -101,8 +122,13 @@ public static class LiveDesktopSession
                 if (++received > 120 || !Allowed())
                     return;
                 lock (sessionGate)
-                    if (session.Receive(message) == InputResult.Disconnect)
+                {
+                    var result = session.Receive(message);
+                    if (result == InputResult.Disconnect)
                         return;
+                    if (result == InputResult.InputUnavailable)
+                        feedback.Writer.TryWrite(ProtocolError.InputUnavailable);
+                }
             }
         }
 
