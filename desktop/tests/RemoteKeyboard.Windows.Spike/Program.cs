@@ -4,6 +4,21 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+if (args is ["--updates"])
+{
+    await WindowsUpdateChecks.RunAsync(null);
+    return;
+}
+if (args is ["--updates", var publicCertificate, var signedBinary])
+{
+    await WindowsUpdateChecks.RunAsync(publicCertificate, signedBinary);
+    return;
+}
+if (args is ["--updates-artifact", var installerFixture])
+{
+    await WindowsUpdateChecks.RunAsync(null, installerFixture: installerFixture);
+    return;
+}
 if (args is ["--desktop-ui"])
 {
     DesktopUiChecks.Run();

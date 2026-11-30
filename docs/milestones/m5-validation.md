@@ -15,7 +15,7 @@ Validation is scoped to the Windows 10 build 19045 development PC and the connec
 | TLS regression | Mutual peer pin checks, wrong-pin rejection, TLS 1.2 ECDHE ECDSA AES-256 GCM, route-loss key release, heartbeat and silent-peer watchdog checks passed. |
 | Dependencies | NuGet reported no vulnerable packages from the configured source. Android's resolved runtime graph and direct dependency licensing were reviewed. Weekly dependency checks and transitive NuGet auditing are enabled. |
 
-The review and residual risks are recorded in [the threat model](threat-model.md) and [dependency audit](dependency-audit.md).
+The review and residual risks are recorded in [the threat model](../threat-model.md) and [dependency audit](../dependency-audit.md).
 
 ## VPN configurations
 

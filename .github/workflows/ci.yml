@@ -21,6 +21,7 @@ jobs:
       - run: dotnet run --project desktop/tests/RemoteKeyboard.Core.Tests -c Release --no-build
       - run: dotnet run --project desktop/tests/RemoteKeyboard.Windows.Spike -c Release --no-build -- --storage-privacy
       - run: dotnet run --project desktop/tests/RemoteKeyboard.Windows.Spike -c Release --no-build -- --desktop-ui
+      - run: dotnet run --project desktop/tests/RemoteKeyboard.Windows.Spike -c Release --no-build -- --updates
       - run: dotnet run --project desktop/tests/RemoteKeyboard.Windows.Spike -c Release --no-build
       - run: .\packaging\Build-Release.ps1 -WindowsOnly
       - run: dotnet list desktop/RemoteKeyboard.slnx package --vulnerable --include-transitive

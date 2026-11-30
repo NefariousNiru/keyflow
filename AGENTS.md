@@ -1,7 +1,7 @@
 # AGENTS.md — Remote Keyboard
 
 ## Mission
-Build a native, local-only Android keyboard for Windows that appears when the desktop focuses an editable field. Develop natively on Windows. Production targets are Windows 10 22H2 (build 19045) x64 and Windows 11 x64 on supported releases; Android is the sole mobile target. Linux, macOS, Windows ARM64 and x86 are out of scope for MVP. Windows 10 compatibility does not imply Microsoft security support; recommend current security updates/ESU where applicable. No cloud, accounts, ads, analytics, or remote desktop streaming. Read MILESTONE.md before work. Implement one milestone at a time, with tests and evidence; do not mark untested behavior as working.
+Build a native, local-only Android keyboard for Windows that appears when the desktop focuses an editable field. Develop natively on Windows. Production targets are Windows 10 22H2 (build 19045) x64 and Windows 11 x64 on supported releases; Android is the sole mobile target. Linux, macOS, Windows ARM64 and x86 are out of scope for MVP. Windows 10 compatibility does not imply Microsoft security support; recommend current security updates/ESU where applicable. No cloud, accounts, ads, analytics, or remote desktop streaming. Read docs/milestones/MILESTONE.md before work. Implement one milestone at a time, with tests and evidence; do not mark untested behavior as working.
 
 ## Architecture and stack
 - Desktop: C# on .NET 10 LTS; platform-neutral testable core and a Windows-specific adapter. Windows tray via WinForms, UI Automation, Win32 SendInput, DPAPI CurrentUser. Run as an ordinary interactive user, not a Windows service or administrator.
@@ -12,7 +12,6 @@ Build a native, local-only Android keyboard for Windows that appears when the de
 ```text
 /
   AGENTS.md
-  MILESTONE.md
   README.md
   desktop/
     RemoteKeyboard.Core/
@@ -24,6 +23,7 @@ Build a native, local-only Android keyboard for Windows that appears when the de
   protocol/                    # schema, examples, test vectors
   packaging/windows/
   docs/                        # ADRs, threat model, test matrix
+    milestones/                # Roadmaps, milestone checklists and validation evidence
   .github/workflows/
 ```
 Core owns pairing/session state, protocol, connection lifecycle and input validation. Define interfaces for focus monitor, input injector, network policy, secure storage, session lock and lifecycle. OS adapters own native APIs. Keep native key mapping outside transport; use a canonical key enum plus explicit Unicode text events. No generic remote command execution, file transfer, clipboard sync, screen capture, or arbitrary OS RPC.
