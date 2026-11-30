@@ -44,8 +44,9 @@ Acceptance revised by the project owner for the early-stage v0.0.2 release. Secu
 
 - [x] Owner explicitly authorized merge and release after revised M3 criteria pass.
 - [x] Preserve existing security/privacy mechanisms and APK identity. Keep Windows unsigned and disclose SmartScreen warnings.
-- [ ] Merge PR #14 after mandatory final CI passes.
-- [ ] Run existing protected-tag pipeline for v0.0.2: installer, APK, checksums, signed update metadata, notices/license, release notes and GitHub Artifact Attestations.
-- [ ] Download published assets and verify checksums, pinned-key RSA-PSS manifest, APK identity and provenance.
+- [x] PR #14 merged at `ea47dc4` after all four final Android/desktop checks passed.
+- [x] Run existing protected-tag pipeline for v0.0.2: installer, APK, checksums, signed update metadata, notices/license, release notes and GitHub Artifact Attestations.
+- [x] Published assets downloaded; all checksums, pinned-key RSA-PSS manifest, existing APK identity and GitHub provenance verified. Public installer/APK URLs returned anonymous HTTP 200.
 
 **Release gate:** revised M3 criteria, mandatory CI and release pipeline pass; published downloads pass integrity verification. No known security vulnerability, data loss or broken installation/update behavior may ship. Prior unverified compatibility/performance acceptance is retained in the archived checklist as deferred evidence, not marked passed.
+**Release result:** [v0.0.2 published](https://github.com/NefariousNiru/keyflow/releases/tag/v0.0.2). [Release run 46348739324](https://github.com/NefariousNiru/keyflow/actions/runs/46348739324) passed. Revised release gate closed. The deferred checks above remain unverified.
