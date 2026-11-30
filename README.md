@@ -20,21 +20,21 @@ KeyFlow is licensed under [Apache-2.0](LICENSE). Bundled dependencies retain the
 
 | Device | Install |
 | --- | --- |
-| Windows x64 | [KeyFlow v0.0.1 setup EXE](https://github.com/NefariousNiru/keyflow/releases/download/v0.0.1/KeyFlow-0.0.1-windows-x64-setup.exe) |
-| Android | [KeyFlow v0.0.1 APK](https://github.com/NefariousNiru/keyflow/releases/download/v0.0.1/KeyFlow-0.0.1-android.apk) |
-| Verify | [SHA-256 checksums](https://github.com/NefariousNiru/keyflow/releases/download/v0.0.1/SHA256SUMS.txt) |
+| Windows x64 | [KeyFlow v0.0.2 setup EXE](https://github.com/NefariousNiru/keyflow/releases/download/v0.0.2/KeyFlow-0.0.2-windows-x64-setup.exe) |
+| Android | [KeyFlow v0.0.2 APK](https://github.com/NefariousNiru/keyflow/releases/download/v0.0.2/KeyFlow-0.0.2-android.apk) |
+| Verify | [SHA-256 checksums](https://github.com/NefariousNiru/keyflow/releases/download/v0.0.2/SHA256SUMS.txt) |
 
 The Windows installer includes the .NET runtime and installs for the current user. Startup is optional. Windows binaries are **unsigned**. Check the published checksum and publisher information before deciding to run a download.
 
 The APK is signed with KeyFlow's release identity and distributed through GitHub. Android may ask you to allow installation from your browser or file manager. Future updates must use the same signing identity.
 
-**Development toward v0.0.2:** M1 adds a desktop window opened with a left tray click, first-time guidance, current Wi-Fi IP/copy, connection controls and explicit single-phone replacement. Source builds include these changes; the downloads above remain v0.0.1. See the [current roadmap](docs/milestones/MILESTONE_RELEASE_v0.0.2.md) and [M1 test evidence](docs/milestones/v0.0.2-m1-validation.md). Windows sign-in/PIN entry remains unsupported.
+**New in v0.0.2:** M1 adds a desktop window opened with a left tray click, first-time guidance, current Wi-Fi IP/copy, connection controls and explicit single-phone replacement. The release includes these changes. See the [current roadmap](docs/milestones/MILESTONE_RELEASE_v0.0.2.md) and [M1 test evidence](docs/milestones/v0.0.2-m1-validation.md). Windows sign-in/PIN entry remains unsupported.
 
-M2 source builds use the phone's existing Android keyboard and a Windows shortcut toolbar. They keep local composition until commit and do not mirror the Windows field; autocorrection/context support depends on the selected IME. Track actual results and remaining checks in [M2 validation](docs/milestones/v0.0.2-m2-validation.md). The v0.0.1 downloads retain their original custom keyboard.
+v0.0.2 uses the phone's existing Android keyboard and a Windows shortcut toolbar. They keep local composition until commit and do not mirror the Windows field; autocorrection/context support depends on the selected IME. Track actual results and remaining checks in [M2 validation](docs/milestones/v0.0.2-m2-validation.md). v0.0.1 retains its original custom keyboard.
 
 Roadmaps, milestone checklists and validation evidence live in [docs/milestones/](docs/milestones/). Start with the [milestone index](docs/milestones/MILESTONE.md) for the current release roadmap and archived results.
 
-M3 source builds add **About / Check for updates** and optional daily automatic updates. Updates use official GitHub Releases and require project-signed metadata, the pinned project public key and matching installer SHA-256. Automatic installation waits until pairing and keyboard connections are inactive. Windows installers remain unsigned by default and may show SmartScreen warnings; no certificate installation or security setting changes are required. The v0.0.1 app must be upgraded manually to gain the updater. See [M3 validation](docs/milestones/v0.0.2-m3-validation.md) for current acceptance status.
+v0.0.2 adds **About / Check for updates** and optional daily automatic updates. Updates use official GitHub Releases and require project-signed metadata, the pinned project public key and matching installer SHA-256. Automatic installation waits until pairing and keyboard connections are inactive. Windows installers remain unsigned by default and may show SmartScreen warnings; no certificate installation or security setting changes are required. The v0.0.1 app must be upgraded manually to gain the updater. See [M3 validation](docs/milestones/v0.0.2-m3-validation.md) for current acceptance status.
 
 ## What you can do
 
@@ -136,3 +136,5 @@ Signed builds use protected signing variables. See [release operations](packagin
 ## Feedback and security
 
 Include OS versions, network type and synthetic reproduction steps when [reporting an issue](https://github.com/NefariousNiru/keyflow/issues). Omit OTPs, private keys, typed content and field values. See [SECURITY.md](SECURITY.md) for vulnerability reporting.
+
+Windows 11 and unavailable Android devices are **unverified compatibility targets** for v0.0.2. Windows 10/LAVA validation does not establish equivalent behavior on other operating systems or devices.

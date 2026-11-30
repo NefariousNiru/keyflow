@@ -48,6 +48,16 @@ try {
         if ($phase -eq 'Install') {
             $current = (Get-ItemProperty -LiteralPath $startupKey -Name KeyFlow -ErrorAction SilentlyContinue).KeyFlow
             if ($current -ne $startup) { throw 'Startup changed without opt-in.' }
+            # Deny replacement of the installed executable. Setup must fail safely, then allow retry.
+            $installedExe = Join-Path $target 'RemoteKeyboard.Windows.exe'
+            $beforeFailure = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
+            $lock = [IO.File]::Open($installedExe,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+            try {
+                $failed = Start-Process -FilePath $setup -ArgumentList ($arguments + '/NOCLOSEAPPLICATIONS') -WindowStyle Hidden -Wait -PassThru
+                if ($failed.ExitCode -eq 0) { throw 'Replacement denial did not fail setup as expected.' }
+            } finally { $lock.Dispose() }
+            if ((Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash -ne $beforeFailure) { throw 'Failed setup damaged the existing executable.' }
+            'Failed upgrade retained the existing executable; retrying setup.'
             $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/TASKS=startup', ('/DIR="' + $target + '"'))
         }
         if ($phase -eq 'Upgrade') {

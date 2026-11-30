@@ -2,7 +2,7 @@
 
 Release builds run natively on Windows from a tag on master. PR workflows use no release signing secrets.
 
-Active rulesets restrict updates and PR merges into main/master to the NefariousNiru account. A separate ruleset blocks force pushes and deletion of those branches for every account. These branch rules leave version-tag deployments and release-asset publication available.
+Active rulesets require PRs with passing Android and desktop CI for main/master. No approving review or owner-only merge restriction is required. Direct pushes are blocked. A separate ruleset blocks force pushes and deletion for every account. Version-tag deployments and release publication remain available.
 
 1. Update Android versionName/versionCode, Windows version metadata and docs/releases versioned notes.
 2. Build and test the PR, merge it, then push its numeric version tag such as v0.0.1.

@@ -19,6 +19,16 @@ internal static class WindowsUpdateChecks
         Directory.CreateDirectory(directory);
         try
         {
+            string stale = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".exe");
+            string recent = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".exe");
+            string unrelated = Path.Combine(directory, "keep.exe");
+            File.WriteAllBytes(stale, bytes); File.WriteAllBytes(recent, bytes); File.WriteAllBytes(unrelated, bytes);
+            File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddDays(-2));
+            File.SetLastWriteTimeUtc(unrelated, DateTime.UtcNow.AddDays(-2));
+            UpdateDownload.CleanCache(directory);
+            if (File.Exists(stale) || !File.Exists(recent) || !File.Exists(unrelated))
+                throw new InvalidOperationException("Cache cleanup did not preserve recent and unrelated files.");
+            File.Delete(recent); File.Delete(unrelated);
             foreach (string mode in new[] { "tamper", "signature", "checksum", "invalid-exe" })
             {
                 using var client = new UpdateDownload(Handler(candidate, bytes, key, mode), directory, verificationKey);

@@ -27,22 +27,25 @@ Follow `AGENTS.md`. Build on v0.0.1; this release focuses on bug fixes, usabilit
 
 **Development gate:** Verify native typing, edits/composition, shortcuts, rotation, reconnect and activation on available physical Android. Samsung-specific, language/suggestion, long-name and larger-font acceptance stay release requirements. Document IME/context and lock-screen limits; do not claim unsupported or untested behavior.
 
-## M3 — Installer, signing, updates and uninstall
+## M3 — Installer, updates and uninstall
 
-- [ ] Improve the Windows installer with a clean setup flow, the actual project open-source license and acceptance step, required third-party notices, and clear startup/installation options. Use `KeyFlow` as the installed program, shortcut and uninstall display name; retain version information in metadata and About.
-- [ ] Distribute clearly unsigned Windows executables/installers through GitHub Releases with SHA-256 checksums and GitHub Artifact Attestations. Keep Authenticode optional for future releases; no paid certificates, Microsoft service or additional account is required. Never install self-signed certificates into users' trusted stores or disable Windows security protections. Document potential SmartScreen warnings.
-- [ ] Implement cryptographically authenticated automatic updates through official GitHub Releases using project-controlled signing keys held in protected GitHub Actions secrets and a pinned public verification key in the app. Verify signed release metadata and installer integrity; reject tampering, substituted keys and downgrades. Preserve Windows security prompts and provide clear update controls. No arbitrary remote execution, telemetry or keystroke data.
-- [ ] Perform upgrades by replacing application binaries through the installer, preserving trusted Wi-Fi, pairing credentials, authorization expiry and preferences. Use a stable installer/application identity across versions; recover safely from failed upgrades and avoid duplicate uninstall entries. Retain Android APK signing identity for in-place updates.
-- [ ] Investigate the v0.0.1 uninstall warning. Identify the exact leftover files/directories, why they remain, and whether they are safe to remove. Clean application-owned artifacts where possible; offer an explicit option to remove saved settings and pairing data. Report exact remaining paths and manual removal instructions when cleanup fails. Never delete unrelated user files.
+Acceptance revised by the project owner for the early-stage v0.0.2 release. Security checks remain mandatory; unavailable platform checks are documented rather than claimed.
 
-**Development gate:** Verify clean install, cryptographically authenticated upgrade from v0.0.1, retained settings/pairing, failed/tampered update handling and uninstall on the available Windows 10 PC. Windows 11 compatibility is estimated and physical acceptance remains tracked for release without blocking development. Document actual residual paths. Project-controlled update signatures, SHA-256 checksums and release provenance are required; Authenticode is optional and is not a release blocker.
+- [x] Apache-2.0 license acceptance, third-party notices, stable KeyFlow identity and per-user installer.
+- [x] Unsigned Windows distributions; existing Android signing identity; RSA-PSS authenticated update manifests, checksum/version/key verification and preserved Windows prompts.
+- [x] Baseline upgrade, retained settings/identity/original authorization, startup, launch and uninstall tested on Windows 10.
+- [x] Focused failed upgrade: deny executable replacement, require setup failure and intact baseline executable, retry upgrade successfully, launch and uninstall successfully.
+- [x] Essential cache cleanup: remove only stale GUID-named installer files, preserve recent/unrelated/active files, bound maintenance work. Noncritical cleanup enhancements deferred.
+- [ ] Mandatory Android and desktop GitHub CI pass on final PR head.
+
+**Development gate:** close when final CI passes. The non-reproducible v0.0.1 uninstall warning is deferred; no cause or fix is claimed. Windows 11 and unavailable-device checks are unverified compatibility targets, deferred beyond this release by explicit owner instruction. See [actual validation](v0.0.2-m3-validation.md).
 
 ## M4 — Release v0.0.2
 
-- [ ] Resolve the still-unverified security, platform, lifecycle and performance requirements carried forward in the [v0.0.1 release checklist](v0.0.1-milestones.md#m6--packaging-release-and-documentation). The new roadmap does not waive them.
+- [x] Owner explicitly authorized merge and release after revised M3 criteria pass.
+- [x] Preserve existing security/privacy mechanisms and APK identity. Keep Windows unsigned and disclose SmartScreen warnings.
+- [ ] Merge PR #14 after mandatory final CI passes.
+- [ ] Run existing protected-tag pipeline for v0.0.2: installer, APK, checksums, signed update metadata, notices/license, release notes and GitHub Artifact Attestations.
+- [ ] Download published assets and verify checksums, pinned-key RSA-PSS manifest, APK identity and provenance.
 
-- [ ] Run regression tests for pairing, LAN/VPN, reconnect, native keyboard, shortcuts, DPI, activation, installer, updates and uninstall. Record evidence and resolve release-blocking failures.
-- [ ] Update README, first-time setup instructions, screenshots, update/uninstall guidance, limitations and changelog to match the shipped experience.
-- [ ] Build and verify the unsigned Windows setup EXE and existing-key signed Android APK through GitHub Actions; publish project-signed update metadata, SHA-256 checksums, GitHub Artifact Attestations and release notes with the `v0.0.2` tag after explicit release approval. Document SmartScreen warnings. Optional Authenticode must never be falsely claimed.
-
-**Release gate:** M1–M3 pass with recorded evidence. No unresolved release-blocking defects or misleading compatibility claims. Update `MILESTONE_RELEASE_v0.0.2.md` only after actual validation and commit each completed milestone.
+**Release gate:** revised M3 criteria, mandatory CI and release pipeline pass; published downloads pass integrity verification. No known security vulnerability, data loss or broken installation/update behavior may ship. Prior unverified compatibility/performance acceptance is retained in the archived checklist as deferred evidence, not marked passed.

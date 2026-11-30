@@ -20,7 +20,26 @@ public sealed class UpdateDownload : IDisposable
         this.stagingDirectory = stagingDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Keyflow", "Updates");
         this.verificationKey = verificationKey?.ToArray() ?? LoadVerificationKey();
         this.currentVersion = currentVersion ?? typeof(UpdateDownload).Assembly.GetName().Version!;
+        CleanCache(this.stagingDirectory);
         http.DefaultRequestHeaders.UserAgent.ParseAdd("KeyFlow/" + typeof(UpdateDownload).Assembly.GetName().Version);
+    }
+
+    /// <summary>Remove only old app-named setup files; active installers and unrelated files are retained.</summary>
+    public static void CleanCache(string directory)
+    {
+        try
+        {
+            if (!Directory.Exists(directory) || (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) return;
+            foreach (var path in Directory.EnumerateFiles(directory, "*.exe").Take(64))
+            {
+                if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _) ||
+                    (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0 ||
+                    File.GetLastWriteTimeUtc(path) > DateTime.UtcNow.AddDays(-1)) continue;
+                try { File.Delete(path); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { /* An active setup can retain its file until the next check. */ }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { /* Cache maintenance must not prevent authenticated updates. */ }
     }
 
     public async Task<ReleaseUpdate?> CheckAsync(Version current, CancellationToken cancellation)
