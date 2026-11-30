@@ -14,7 +14,7 @@ The Windows 10 build 19045 host and LAVA LXX503 running Android 14 were connecte
 | Windows firewall | The script declares a program-, port-, interface- and profile-scoped rule. Public uses one exact phone IPv4 address. The scripts passed syntax checks. B10 already permitted the test connection. This run did not install a rule or test its enforcement. |
 | Direct Public Wi-Fi pairing and reconnect | LAVA paired with the Windows harness over B10 using manual desktop IPv4 and sent authenticated synthetic input. After the runner disabled and restored the phone Wi-Fi, the client automatically authenticated again and sent fresh synthetic input. The original pairing timestamp was unchanged. ADB controlled the phone, with no forwarding of the test connection. |
 
-The M2 development gate passed on the available Windows 10 and LAVA setup. Public Wi-Fi requires explicit selection and one approved peer address. Unsupported or blocked paths fail closed. Remaining release validation is tracked in [M6](../MILESTONE.md#m6--packaging-release-and-documentation).
+The M2 development gate passed on the available Windows 10 and LAVA setup. Public Wi-Fi requires explicit selection and one approved peer address. Unsupported or blocked paths fail closed. Remaining release validation is tracked in [M6](v0.0.1-milestones.md#m6--packaging-release-and-documentation).
 
 ## Reproduce
 
@@ -41,4 +41,4 @@ Install the scoped test rule from elevated PowerShell when required by the Windo
 & .\desktop\tests\RemoteKeyboard.Windows.Spike\Test-LanInterop.ps1 -Serial 'YOUR-ADB-DEVICE-SERIAL' -PublicPhoneAddress 'PHONE-IPV4'
 ```
 
-The runner uses isolated synthetic credentials, briefly toggles phone Wi-Fi, and restores the original Wi-Fi and app permission state. For the native app, select Wi-Fi in the Windows tray and select the corresponding Wi-Fi on Android. Public Wi-Fi uses manual desktop IPv4 and sends no discovery announcements. On Private Wi-Fi, the desktop IP is the fallback when discovery is unavailable. [Firewall setup and removal](../packaging/windows/README.md)
+The runner uses isolated synthetic credentials, briefly toggles phone Wi-Fi, and restores the original Wi-Fi and app permission state. For the native app, select Wi-Fi in the Windows tray and select the corresponding Wi-Fi on Android. Public Wi-Fi uses manual desktop IPv4 and sends no discovery announcements. On Private Wi-Fi, the desktop IP is the fallback when discovery is unavailable. [Firewall setup and removal](../../packaging/windows/README.md)

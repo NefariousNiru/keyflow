@@ -17,6 +17,8 @@ jobs:
     environment: release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -66,20 +68,49 @@ jobs:
           KEYFLOW_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYFLOW_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEYFLOW_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYFLOW_UPDATE_SIGNING_KEY_BASE64: ${{ secrets.UPDATE_SIGNING_KEY_BASE64 }}
+          KEYFLOW_WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          KEYFLOW_WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          KEYFLOW_WINDOWS_PUBLISHER_SPKI_SHA256: ${{ vars.WINDOWS_PUBLISHER_SPKI_SHA256 }}
+          KEYFLOW_WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
         run: |
           $store = Join-Path $env:RUNNER_TEMP 'keyflow-release.p12'
+          $windowsStore = Join-Path $env:RUNNER_TEMP 'keyflow-windows-signing.pfx'
+          $imported = $null
           try {
+            if (-not $env:KEYFLOW_UPDATE_SIGNING_KEY_BASE64) { throw 'Protected project update-signing key is missing.' }
+            $windowsOptions = @{}
+            if ($env:KEYFLOW_WINDOWS_CERT_BASE64) {
+              if (-not $env:KEYFLOW_WINDOWS_CERT_PASSWORD) { throw 'Optional Windows signing password is missing.' }
+              [IO.File]::WriteAllBytes($windowsStore, [Convert]::FromBase64String($env:KEYFLOW_WINDOWS_CERT_BASE64))
+              $password = ConvertTo-SecureString $env:KEYFLOW_WINDOWS_CERT_PASSWORD -AsPlainText -Force
+              $imported = @(Import-PfxCertificate -FilePath $windowsStore -CertStoreLocation Cert:/CurrentUser/My -Password $password)
+              $signers = @($imported | Where-Object HasPrivateKey)
+              if ($signers.Count -ne 1) { throw 'Select exactly one optional Windows signing identity.' }
+              $env:KEYFLOW_WINDOWS_CERT_THUMBPRINT = $signers[0].Thumbprint
+              $windowsOptions.RequireSignedWindows = $true
+            }
             if (-not $env:KEYFLOW_KEYSTORE_BASE64) { throw 'Protected signing secret is missing.' }
             [IO.File]::WriteAllBytes($store, [Convert]::FromBase64String($env:KEYFLOW_KEYSTORE_BASE64))
             $env:KEYFLOW_KEYSTORE_PATH = $store
-            .\packaging\Build-Release.ps1 -Version $env:KEYFLOW_VERSION
+            .\packaging\Build-Release.ps1 -Version $env:KEYFLOW_VERSION -AuthenticatedRelease @windowsOptions
           } finally {
+            foreach ($certificate in $imported) { Remove-Item -LiteralPath ("Cert:/CurrentUser/My/" + $certificate.Thumbprint) -DeleteKey }
+            if (Test-Path -LiteralPath $windowsStore) { Remove-Item -LiteralPath $windowsStore -Force }
             if (Test-Path -LiteralPath $store) { Remove-Item -LiteralPath $store -Force }
             $env:KEYFLOW_KEYSTORE_PATH = $null
             $env:KEYFLOW_STORE_PASSWORD = $null
             $env:KEYFLOW_KEY_PASSWORD = $null
             $env:KEYFLOW_KEYSTORE_BASE64 = $null
+            $env:KEYFLOW_WINDOWS_CERT_BASE64 = $null
+            $env:KEYFLOW_WINDOWS_CERT_PASSWORD = $null
+            $env:KEYFLOW_WINDOWS_CERT_THUMBPRINT = $null
+            $env:KEYFLOW_UPDATE_SIGNING_KEY_BASE64 = $null
           }
+      - name: Attest release artifacts
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: artifacts/release/*
       - name: Publish verified assets
         shell: pwsh
         env:

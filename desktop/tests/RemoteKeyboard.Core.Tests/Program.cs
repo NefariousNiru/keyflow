@@ -20,3 +20,4 @@ Console.WriteLine($"Passed {cases.Length} synthetic focus policy cases.");
 await ProtocolChecks.RunAsync();
 await HardeningChecks.RunAsync();
 await SinglePeerChecks.RunAsync();
+UpdateChecks.Run();

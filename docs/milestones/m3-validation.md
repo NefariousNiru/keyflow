@@ -15,7 +15,7 @@ The Windows 10 build 19045 x64 host and LAVA LXX503 running Android 14 used the 
 | Reboot | ADB rebooted the LAVA and confirmed Android completed startup, the secure keyguard was present and the KeyFlow service had no service record. A fresh foreground start after unlock remains to be verified. |
 | Android and Windows builds | Android debug, instrumentation and unsigned release builds and debug lint passed. The Android JVM unit task had no source. Windows Release build, core checks and self-contained x64 harness publish passed. Native Windows loopback verified TLS 1.2 pinning, link-policy loss and held-key release, heartbeat and watchdog. |
 
-Remaining release validation is tracked in [M6](../MILESTONE.md#m6--packaging-release-and-documentation).
+Remaining release validation is tracked in [M6](v0.0.1-milestones.md#m6--packaging-release-and-documentation).
 
 ## Reproduce
 

@@ -21,6 +21,13 @@ internal static class Program
         {
             if (EventWaitHandle.TryOpenExisting(identityName + "-exit", out var signal))
                 using (signal) signal.Set();
+            // Installers need shutdown completion, not just delivery of the exit signal.
+            using var ending = new Mutex(false, identityName);
+            bool acquired;
+            try { acquired = ending.WaitOne(TimeSpan.FromSeconds(15)); }
+            catch (AbandonedMutexException) { acquired = true; }
+            if (acquired) ending.ReleaseMutex();
+            else Environment.ExitCode = 1;
             return;
         }
         using var instance = new Mutex(true, identityName, out bool first);
@@ -142,6 +149,8 @@ internal static class Program
             Start();
         }
 
+        using var automaticUpdates = new Updates.AutomaticUpdates(() => !pairing.IsOpen && (running is null || !host.Connected), () => running is null,
+            message => tray.ShowBalloonTip(8000, "KeyFlow updates", message, ToolTipIcon.Info));
         menu.Opening += (_, _) =>
         {
             menu.Items.Clear();
@@ -215,6 +224,11 @@ internal static class Program
                 else key.SetValue("KeyFlow", "\"" + Environment.ProcessPath + "\"");
             });
             menu.Items.Add("Exit", null, (_, _) => Application.ExitThread());
+            menu.Items.Insert(menu.Items.Count - 1, new ToolStripMenuItem("About / Check for updates…", null, (_, _) =>
+            {
+                using var dialog = new Updates.UpdateDialog(icon, automaticUpdates.Refresh);
+                dialog.ShowDialog();
+            }));
         };
 
         using var window = new DesktopWindow(icon, () =>
@@ -246,7 +260,7 @@ internal static class Program
         {
             if (e.Button == MouseButtons.Left) { window.Show(); window.WindowState = FormWindowState.Normal; window.Activate(); }
         };
-        Start();
+        if (args is ["--start-paused"]) input.SetPaused(true); else Start();
         if (selection is null) window.Show();
         try
         {
