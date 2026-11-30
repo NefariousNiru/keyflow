@@ -36,9 +36,9 @@ Acceptance revised by the project owner for the early-stage v0.0.2 release. Secu
 - [x] Baseline upgrade, retained settings/identity/original authorization, startup, launch and uninstall tested on Windows 10.
 - [x] Focused failed upgrade: deny executable replacement, require setup failure and intact baseline executable, retry upgrade successfully, launch and uninstall successfully.
 - [x] Essential cache cleanup: remove only stale GUID-named installer files, preserve recent/unrelated/active files, bound maintenance work. Noncritical cleanup enhancements deferred.
-- [ ] Mandatory Android and desktop GitHub CI pass on final PR head.
+- [x] Mandatory PR Android and desktop CI passed on implementation commit `81cd234`; the merge remains gated by required checks on the final documentation head.
 
-**Development gate:** close when final CI passes. The non-reproducible v0.0.1 uninstall warning is deferred; no cause or fix is claimed. Windows 11 and unavailable-device checks are unverified compatibility targets, deferred beyond this release by explicit owner instruction. See [actual validation](v0.0.2-m3-validation.md).
+**Development gate:** closed under the revised acceptance criteria; required final-head CI still gates merge. The non-reproducible v0.0.1 uninstall warning is deferred; no cause or fix is claimed. Windows 11 and unavailable-device checks are unverified compatibility targets, deferred beyond this release by explicit owner instruction. See [actual validation](v0.0.2-m3-validation.md).
 
 ## M4 — Release v0.0.2
 
